@@ -68,8 +68,9 @@ class RSCLCircuit extends CircuitVoice {
     a.D('N306', 'N310'); a.R('N310', 'X20', 33e3); a.R('X20', 'gnd', 10e3); // D64, R310, R311
     a.OpAmp('X20', 'P20', 'O20a');
     // C119, C117, each with its dielectric loss as a series resistor (see the header)
-    this.tag(a, pt(a.C('P20', 'Q119', 0.0022e-6)), 'C119'); this.part(a, a.R('Q119', 'M20', ESR), 'loss');
-    this.tag(a, pt(a.C('Q117', 'O20a', 0.0022e-6)), 'C117'); this.part(a, a.R('M20', 'Q117', ESR), 'loss');
+    const c119 = this.tag(a, pt(a.C('P20', 'Q119', 0.0022e-6)), 'C119'); this.part(a, a.R('Q119', 'M20', ESR), 'loss');
+    const c117 = this.tag(a, pt(a.C('Q117', 'O20a', 0.0022e-6)), 'C117'); this.part(a, a.R('M20', 'Q117', ESR), 'loss');
+    this.tag(a, c119, 'C119+C117'); this.tag(a, c117, 'C119+C117'); // CL's dial moves both (either alone rings on)
     a.R('M20', 'gnd', 1e3); this.tag(a, a.R('P20', 'O20a', 820e3), 'R308');          // R312, R308
     if (mode === 'rs') pt(a.C('M20', 'O20a', 0.0022e-6));       // SW11: C118
     else this.tag(a, a.R('M20', 'O20b', 390e3), 'R313');                             // SW11: R313

@@ -3,6 +3,15 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.32.0
+
+- Parts no longer make the toms, congas or claves ring on forever. Each drum's two bridged-T capacitors are one dial
+  (C76+C78, C90+C92, C103+C105, CL C119+C117): moved together they change the pitch, while either alone tipped the drum
+  into oscillating within 5-15%. The feedback resistors only go the safe way past stock (R228/R257/R284 and CL R308 up
+  to x1.02-1.03, R230/R259/R286 and CL R313 from x0.98). Long-tail parts capped at x2-2.5 (tom noise caps C72/C85,
+  SD R197/C51, CB C9, CH C63). Swept every part on all 16 sounds at full DECAY: none now rings past 3.2 s. Stock sound
+  unchanged.
+
 ## 0.31.0
 
 - **Bass drum parts tamed.** The kick's ringing circuit sits close to oscillating, so its parts had a wild range: C41 or C42 alone, moved 10 to 15%, made it ring forever, and R170 a little below stock did the same. Now C41 and C42 are one dial (both together keep the circuit balanced: x1/2 to x2, about 100 Hz down to 20 Hz), R170 goes from just under stock (a longer ring) to x3 (short), and R166 and C38 run x1/2 to x2. Each part can now have its own range; random moves a part within its range.

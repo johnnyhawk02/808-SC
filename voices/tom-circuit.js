@@ -79,29 +79,29 @@ class TomCircuit extends CircuitVoice {
     const a = (this.s1 = this.stage(['TT', 'Y', 'X', 'P', 'Mt', 'O1', 'N15', 'O2', 'W11', 'T11']));
     this.addTrigger(a, 'TT');
     a.R('TT', 'gnd', 4.7e3);                                  // R215
-    this.tag(a, a.C('TT', 'Y', P.cIn), des[4]); a.D('gnd', 'Y');                   // C73, D56
+    this.tag(a, a.C('TT', 'Y', P.cIn), des[3]); a.D('gnd', 'Y');                   // C73, D56
     a.R('Y', 'X', P.rIn); a.R('X', 'gnd', P.rX);              // R226, R225 (|| R224 for LC)
     a.OpAmp('X', 'P', 'O1');
     // PITCH scales the bridged-T capacitors by 1/m (DECAY: R230, below)
-    this.tag(a, this.part(a, a.C('P', 'Mt', P.c1), 'pitch'), des[0]); this.tag(a, this.part(a, a.C('Mt', 'O1', P.c2), 'pitch'), des[1]);
-    this.tag(a, a.R('P', 'O1', P.rf), des[2]);
+    this.tag(a, this.part(a, a.C('P', 'Mt', P.c1), 'pitch'), des[0]); this.tag(a, this.part(a, a.C('Mt', 'O1', P.c2), 'pitch'), des[0]); // one dial for both
+    this.tag(a, a.R('P', 'O1', P.rf), des[1]);
     a.R('Mt', 'W11', P.rs);                                   // R231
     a.D('Mt', 'T11'); a.D('T11', 'Mt');                       // D80, D81
     this.vrA = a.R('T11', 'W11', 250); this.vrB = a.R('W11', 'gnd', 250); // VR11 500 R
     a.R('O1', 'N15', 33e3); a.R('N15', 'O2', 33e3); a.OpAmp('gnd', 'N15', 'O2'); // IC15b
-    this.tag(a, this.part(a, a.R('O2', 'Mt', P.rfb), 'fb'), des[3]);               // R230
+    this.tag(a, this.part(a, a.R('O2', 'Mt', P.rfb), 'fb'), des[2]);               // R230
     const nodes = ['J', 'S', 'OUT', 'NV'];
     if (P.noise) nodes.push('TTc', 'E', 'G', 'H', 'B52', 'C52', 'N223', 'N75', 'P15');
     const m = (this.s2 = this.stage(nodes));
     this.link(m, 'J', 100e3, a, 'O1');                        // R233
-    this.tag(m, m.C('J', 'S', P.cOut), des[5]);                                    // C81 into the mixer's (-)
+    this.tag(m, m.C('J', 'S', P.cOut), des[4]);                                    // C81 into the mixer's (-)
     m.OpAmp('gnd', 'S', 'OUT');
     this.part(m, m.R('S', 'OUT', 470e3), 'fbR'); this.part(m, m.C('S', 'OUT', 0.001e-6), 'fbC'); // R235, C83
     this.vr10 = m.R('S', 'NV', 100e3); this.part(m, m.C('NV', 'OUT', 33e-6), 'fbC');   // VR10, C82
     if (P.noise) {
       const N = P.noise, pn = this.shared.noise;
       this.link(m, 'TTc', 4.7e3, a, 'TT');                    // R219 (D55 blocks the return)
-      m.D('TTc', 'E'); { const el = this.part(m, m.C('E', 'gnd', N.c72), 'env'); if (des[7]) this.tag(m, el, des[7]); } // D55, C72 (DECAY)
+      m.D('TTc', 'E'); { const el = this.part(m, m.C('E', 'gnd', N.c72), 'env'); if (des[6]) this.tag(m, el, des[6]); } // D55, C72 (DECAY)
       m.R('E', 'G', N.r218);                                  // R218
       this.feed(m, 'H', N.r216, (i) => pn.pn[i]);             // R216 from P.N.
       m.R('H', 'gnd', N.r217); m.C('G', 'H', N.c71);          // R217, C71
@@ -110,7 +110,7 @@ class TomCircuit extends CircuitVoice {
       m.R('P15', 'C52', N.r221); m.NPN('B52', 'C52', 'gnd');  // R221, Q52
       m.C('C52', 'N223', N.c74); m.R('N223', 'gnd', N.r223);  // C74, R223
       m.R('N223', 'N75', N.r222); m.C('N75', 'gnd', N.c75);   // R222, C75
-      this.tag(m, this.part(m, m.R('N75', 'J', 100e3), 'noise'), des[6]); // R232 (NOISE knob)
+      this.tag(m, this.part(m, m.R('N75', 'J', 100e3), 'noise'), des[5]); // R232 (NOISE knob)
       this.hasNoise = true;
       m.tol = 1e-4;
     }

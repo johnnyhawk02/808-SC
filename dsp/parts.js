@@ -21,15 +21,16 @@ const tom = (d, conga) => {
     ht: { cin: ['C99', 0.0027e-6], c1: ['C103', 0.027e-6], c2: conga ? ['C105', 0.0056e-6] : ['C105+C104', 0.0276e-6], rf: 'R284', rfb: 'R286', cout: ['C108', 0.033e-6], nz: ['R288', null] },
   }[d];
   return [
-    T(D.c1[0], D.c1[1], 'bridged-T capacitor: pitch'),
-    T(D.c2[0], D.c2[1], 'bridged-T capacitor: pitch'),
-    T(D.rf, 820e3, 'bridged-T feedback resistor: pitch and ring'),
-    T(D.rfb, 820e3, 'IC feedback that lengthens the ring (lower = longer)'),
+    // (the two bridged-T capacitors together: either alone tips the drum into ringing on within 5-15%;
+    //  together they move the pitch and keep the ring)
+    T(D.c1[0].split('+')[0] + '+' + D.c2[0].split('+')[0], D.c1[1], `bridged-T capacitors ${D.c1[0]}, ${D.c2[0]} together: pitch (lower value = higher)`, 0.5, 2),
+    T(D.rf, 820e3, 'bridged-T feedback resistor: pitch and ring (above stock it rings on)', 0.5, 1.02),
+    T(D.rfb, 820e3, 'IC feedback that sustains the ring (lower = longer; below stock it rings on)', 0.98, 3),
     T(D.cin[0], D.cin[1], 'trigger coupling: the click at the start'),
     T(D.cout[0], D.cout[1], 'output coupling into the mixer: low end'),
     ...(conga ? [] : [
       T(D.nz[0], 100e3, 'noise burst into the drum (lower = more noise)'),
-      ...(D.nz[1] ? [T(D.nz[1], D.nz[2], 'noise burst envelope: its length')] : []),
+      ...(D.nz[1] ? [T(D.nz[1], D.nz[2], 'noise burst envelope: its length', 0.25, 2)] : []),
     ]),
   ];
 };
@@ -47,11 +48,11 @@ export const PARTS = {
   sd: [
     T('C58', 0.056e-6, 'low drum capacitor: pitch'),
     T('C59', 0.027e-6, 'low drum capacitor: pitch'),
-    T('R197', 820e3, 'low drum feedback: pitch and ring'),
+    T('R197', 820e3, 'low drum feedback: pitch and ring', 0.25, 2.5),
     T('C60', 0.0068e-6, 'high drum capacitor: pitch'),
     T('C61', 0.015e-6, 'high drum capacitor: pitch'),
     T('R198', 1e6, 'high drum feedback: pitch and ring'),
-    T('C51', 0.47e-6, 'snappy envelope: how long the noise lasts'),
+    T('C51', 0.47e-6, 'snappy envelope: how long the noise lasts', 0.25, 2.5),
     T('C66', 0.0018e-6, 'snappy high-pass: brightness of the noise'),
     T('R205', 27e3, 'snappy into the mixer (lower = louder noise)'),
   ],
@@ -67,10 +68,9 @@ export const PARTS = {
     T('C113', 0.047e-6, 'Q61 mute timer: when the tail is cut'),
   ],
   cl: [
-    T('C119', 0.0022e-6, 'resonator capacitor: pitch (~2.5 kHz)'),
-    T('C117', 0.0022e-6, 'resonator capacitor: pitch'),
-    T('R313', 390e3, 'positive feedback: ring (lower = longer, then it oscillates)'),
-    T('R308', 820e3, 'resonator feedback: ring'),
+    T('C119+C117', 0.0022e-6, 'resonator capacitors, both: pitch (~2.5 kHz; either alone rings on)', 0.5, 2),
+    T('R313', 390e3, 'positive feedback: ring (lower = longer; below stock it rings on)', 0.98, 3),
+    T('R308', 820e3, 'resonator feedback: pitch and ring (above stock it rings on)', 0.5, 1.03),
     T('C113', 0.047e-6, 'Q61 mute timer: when the tail is cut'),
   ],
   cp: [
@@ -90,7 +90,7 @@ export const PARTS = {
     T('C132', 0.001e-6, 'Sallen-Key high-pass: brightness'),
   ],
   cb: [
-    T('C9', 0.47e-6, 'envelope capacitor: length'),
+    T('C9', 0.47e-6, 'envelope capacitor: length', 0.25, 2),
     T('C34', 1e-6, 'slow envelope load: the tail'),
     T('C28', 0.01e-6, 'IC2b band-pass capacitor: the ring\'s pitch'),
     T('C29', 0.0033e-6, 'IC2b band-pass capacitor: the ring\'s pitch'),
@@ -114,7 +114,7 @@ export const PARTS = {
     T('C80', 470e-12, 'into the mixer: low end'),
   ],
   ch: [
-    T('C63', 0.47e-6, 'envelope capacitor: length'),
+    T('C63', 0.47e-6, 'envelope capacitor: length', 0.25, 2),
     T('C72', 0.001e-6, 'Sallen-Key high-pass: brightness'),
     T('C73', 0.001e-6, 'Sallen-Key high-pass: brightness'),
     T('C74', 470e-12, 'into the mixer: low end'),
