@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.26.0
+
+- **Hand clap back to the schematic's part values.** The clap was built from the schematic, but seven of its capacitors had been fitted to a real 808 recording, some far outside any tolerance. Five of them are back to the printed values. Two stay changed, for stated reasons: C140 is .027u (printed .0027u, which gives a 4 ms window and a single clap; the manual's own description gives the ~30 ms window that .027u makes, so it is taken as a misprint), and C144 is .39u (a .47u electrolytic at the low end of its tolerance), which gives the recording's 11 ms clap spacing. The claps now land at 0, 11.5, 23 and 31 ms, against 0, 11.2, 23.5 and 31 ms on the recording. The clap is a little brighter than before. Cached hits rendered again.
+
 ## 0.25.0
 
 - **Claves: the damping now sits where it does in a real 808.** 0.24.0 damped the claves' ringing circuit with a bigger R313. A closer look in ngspice shows the circuit rings on with any op-amp model, and what makes a real 808's claves die away is the small energy loss in the two .0022u capacitors of the ringing circuit (real capacitors aren't perfect). The model now has that loss (about 0.6%, typical for these capacitors), and R313 is back to the schematic's 390k. It sounds the same as 0.24.0 at 12 o'clock and still matches the 808 recording; DECAY runs from about 10 ms to about 100 ms. Cached hits rendered again.
