@@ -1,7 +1,8 @@
 // C++ port of dsp/cache.js (CachedVoice) and the parts of dsp/kit.js the app uses: every voice as its circuit
-// simulation and as cached circuit hits, the shared noise and metal circuits, the closed hat choking the open one.
+// simulation, as cached circuit hits and as its synthetic (SC) model, the shared noise and metal circuits, the closed hat choking the open one.
 #pragma once
 #include "VoicesCircuit.h"
+#include "ScVoices.h"
 #include "Json.h"
 #include <array>
 
@@ -54,6 +55,8 @@ public:
     explicit Kit(double sr);
     void set(const std::string& id, const std::string& param, double value);
     void setModel(const std::string& id, const std::string& model);
+    // the snare's synthetic design (1 algorithmic, 2 circuit layout)
+    void setScDesign(const std::string& id, int n) { const int i = voiceIndex(id); if (i >= 0 && sc[(size_t) i]) sc[(size_t) i]->setDesign(n); }
     void loadCache(const std::string& id, std::shared_ptr<const CacheData> d) { cached[(size_t) voiceIndex(id)]->load(std::move(d)); }
     void fire(const std::string& id, double accent);
     // n frames; each voice into split[i] (added)
@@ -64,10 +67,14 @@ public:
     std::unique_ptr<NoiseBus> noise; std::unique_ptr<MetalCircuit> metal;
     std::array<std::unique_ptr<Voice>, 16> circuit;
     std::array<std::unique_ptr<CachedVoice>, 16> cached;
+    std::unique_ptr<ScMetalBus> scBus;
+    std::array<std::unique_ptr<ScVoice>, 16> sc;
     std::array<Voice*, 16> voices {};
-    std::array<int, 16> model {}; // 0 circuit, 1 cached
+    std::array<int, 16> model {}; // 0 circuit, 1 cached, 2 sc (synthetic)
     std::array<double, 16> accentAmt {};
 private:
+    void voiceOut(int i, Voice* v, float* out, int n);
+    std::vector<float> driveBuf;
     bool usesCircuit(const int* ids, int count) const;
 };
 

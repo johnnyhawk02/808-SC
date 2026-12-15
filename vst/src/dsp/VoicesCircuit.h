@@ -111,6 +111,8 @@ public:
     int iOut = 0, iE28 = 0;
 };
 
+// the toms' DECAY as the circuit's ring-time ratio and pot position (voices/tom-circuit.js)
+std::array<double, 2> tomDecay(const std::string& key, double v);
 std::unique_ptr<Voice> makeCircuit(const std::string& id, double sr, Shared sh);
 
 } // namespace t8

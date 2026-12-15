@@ -1,4 +1,4 @@
-// 808 Circuit as a plugin: put at the end of the app's page, after its own scripts. Brings back the page's state as
+// 808 SC as a plugin: put at the end of the app's page, after its own scripts. Brings back the page's state as
 // the project saved it, starts the (stand-in) audio, and from then on tells the plugin the page's state, as a preset,
 // whenever it changes.
 (async () => {
@@ -11,7 +11,7 @@
   try {
     const s = t8.init.session;
     if (s) { const p = toCurrent(JSON.parse(s)); if (p) loadPreset(fromStored(p)); }
-  } catch (e) { console.warn('808 Circuit: the saved state could not be restored', e); }
+  } catch (e) { console.warn('808 SC: the saved state could not be restored', e); }
   try { await startAudio(); } catch (e) { console.warn(e); }
   // (let the messages queued till the audio started go first)
   await new Promise((r) => setTimeout(r, 0));

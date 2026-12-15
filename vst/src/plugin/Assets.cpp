@@ -64,14 +64,14 @@ std::vector<int16_t> wavPcm16(const void* data, size_t bytes) {
 const Shipped& shipped() {
     static std::once_flag once; static Shipped s;
     std::call_once(once, [] {
-        auto idx = readAsset("bench/cache/index.json");
+        auto idx = readAsset("cache1/index.json");
         if (!idx) return;
         s.index = Json::parse(idx->toString().toStdString());
         for (int i = 0; i < 16; i++) {
             const Json& info = s.index[VOICE_IDS[i]];
             if (!info.isObject()) continue;
             s.infoKey[(size_t) i] = info.dump();
-            auto wav = readAsset(juce::String("bench/cache/") + VOICE_IDS[i] + ".wav");
+            auto wav = readAsset(juce::String("cache1/") + VOICE_IDS[i] + ".wav");
             if (!wav) continue;
             const auto pcm = wavPcm16(wav->getData(), wav->getSize());
             s.pcmBytes[(size_t) i] = pcm.size() * 2;

@@ -1,10 +1,17 @@
-# 808 Circuit as a plugin (VST3, AU on macOS, and a standalone app): the web app's own page as the UI, the player
+# 808 SC as a plugin (VST3, AU on macOS, and a standalone app): the web app's own page as the UI, the player
 # ported to C++ (src/dsp) as the sound. Build:
 #   cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
 # JUCE is fetched (8.0.10, with patches/) unless -DJUCE_DIR=/path/to/JUCE is given.
 cmake_minimum_required(VERSION 3.22)
-project(EIGHT_O_EIGHT_CIRCUIT VERSION 1.0.0 LANGUAGES C CXX)
+# the plugin's version is 808 SC's (dsp/version.js)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/../dsp/version.js T8_VERSION_JS)
+string(REGEX MATCH "VERSION = '([0-9]+\\.[0-9]+\\.[0-9]+)'" _ "${T8_VERSION_JS}")
+set(T8_VERSION ${CMAKE_MATCH_1})
+project(EIGHT_O_EIGHT_SC VERSION ${T8_VERSION} LANGUAGES C CXX)
 
+if(MSVC)
+  add_compile_definitions(_USE_MATH_DEFINES) # (M_PI)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(APPLE)
@@ -31,11 +38,11 @@ if(APPLE)
 endif()
 
 juce_add_plugin(EightOEightCircuit
-  PRODUCT_NAME "808 Circuit"
+  PRODUCT_NAME "808 SC"
   COMPANY_NAME "Johnny Hawk"
-  BUNDLE_ID org.johnnyhawk.808circuit
+  BUNDLE_ID org.johnnyhawk.808sc
   PLUGIN_MANUFACTURER_CODE Jhwk
-  PLUGIN_CODE E8c1
+  PLUGIN_CODE E8sc
   FORMATS ${T8_FORMATS}
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
@@ -43,6 +50,7 @@ juce_add_plugin(EightOEightCircuit
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   NEEDS_WEB_BROWSER TRUE
+  NEEDS_WEBVIEW2 TRUE # (Windows: WebView2 linked statically; see README)
   VST3_CATEGORIES Instrument Drum
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   COPY_PLUGIN_AFTER_BUILD FALSE)
@@ -50,7 +58,7 @@ juce_add_plugin(EightOEightCircuit
 # the sound: compiled without contracting a*b+c into fused multiply-adds (and never fast-math), so its arithmetic is the
 # JavaScript's, operation for operation
 set(T8_DSP
-  src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/Kit.cpp src/dsp/Lxr.cpp src/dsp/IrVerb.cpp src/dsp/Player.cpp src/dsp/Json.cpp)
+  src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/ScVoices.cpp src/dsp/Kit.cpp src/dsp/Lxr.cpp src/dsp/IrVerb.cpp src/dsp/Player.cpp src/dsp/Json.cpp)
 if(MSVC)
   set_source_files_properties(${T8_DSP} PROPERTIES COMPILE_OPTIONS "/fp:precise")
 else()
@@ -74,17 +82,17 @@ target_link_libraries(EightOEightCircuit
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 # ---- the page and what it loads, beside the binary in each bundle's Resources/app ----
-#   index.html (the built app, elixir/index.html), help.html, icons/, irs/ (the reverb's IRs), bench/cache/ (the shipped
-#   cached hits), and ui/ (the bridge scripts injected into the page)
+#   index.html (the built app, elixir/index.html), help.html, icons/, irs/ (the reverb's IRs), cache1/ (the shipped
+#   cached hits, one plain and one accented a voice), and ui/ (the bridge scripts injected into the page)
 set(T8_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(T8_STAGE ${CMAKE_CURRENT_BINARY_DIR}/app)
-file(GLOB T8_CACHE ${T8_ROOT}/cache/*.wav)
+file(GLOB T8_CACHE ${T8_ROOT}/cache1/*.wav)
 add_custom_target(T8Resources
-  COMMAND ${CMAKE_COMMAND} -E make_directory ${T8_STAGE}/bench/cache ${T8_STAGE}/irs ${T8_STAGE}/ui
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${T8_STAGE}/cache1 ${T8_STAGE}/irs ${T8_STAGE}/ui
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${T8_ROOT}/elixir/index.html ${T8_ROOT}/elixir/help.html ${T8_STAGE}/
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${T8_ROOT}/elixir/icons ${T8_STAGE}/icons
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${T8_ROOT}/elixir/irs ${T8_STAGE}/irs
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${T8_CACHE} ${T8_ROOT}/cache/index.json ${T8_STAGE}/bench/cache/
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${T8_CACHE} ${T8_ROOT}/cache1/index.json ${T8_STAGE}/cache1/
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/ui ${T8_STAGE}/ui
   VERBATIM)
 
@@ -120,15 +128,15 @@ if(APPLE)
   set(T8_VST3_DIR "$ENV{HOME}/Library/Audio/Plug-Ins/VST3/Johnny Hawk")
   add_custom_target(T8Install
     COMMAND ${CMAKE_COMMAND} -E make_directory "${T8_VST3_DIR}" "$ENV{HOME}/Library/Audio/Plug-Ins/Components"
-    COMMAND ${CMAKE_COMMAND} -E rm -rf "$ENV{HOME}/Library/Audio/Plug-Ins/VST3/808 Circuit.vst3" "${T8_VST3_DIR}/808 Circuit.vst3" "$ENV{HOME}/Library/Audio/Plug-Ins/Components/808 Circuit.component"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "$<GENEX_EVAL:$<TARGET_PROPERTY:EightOEightCircuit_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>" "${T8_VST3_DIR}/808 Circuit.vst3"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "$<GENEX_EVAL:$<TARGET_PROPERTY:EightOEightCircuit_AU,JUCE_PLUGIN_ARTEFACT_FILE>>" "$ENV{HOME}/Library/Audio/Plug-Ins/Components/808 Circuit.component"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${T8_VST3_DIR}/808 SC.vst3" "$ENV{HOME}/Library/Audio/Plug-Ins/Components/808 SC.component"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "$<GENEX_EVAL:$<TARGET_PROPERTY:EightOEightCircuit_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>" "${T8_VST3_DIR}/808 SC.vst3"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "$<GENEX_EVAL:$<TARGET_PROPERTY:EightOEightCircuit_AU,JUCE_PLUGIN_ARTEFACT_FILE>>" "$ENV{HOME}/Library/Audio/Plug-Ins/Components/808 SC.component"
     DEPENDS EightOEightCircuit_VST3 EightOEightCircuit_AU
     VERBATIM)
 endif()
 
 # the sound's tests against the JavaScript (node tests/ref-*.mjs writes the references)
-add_executable(t8_voices tests/voices.cpp src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/Kit.cpp src/dsp/Json.cpp)
+add_executable(t8_voices tests/voices.cpp src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/ScVoices.cpp src/dsp/Kit.cpp src/dsp/Json.cpp)
 add_executable(t8_player tests/player.cpp ${T8_DSP})
 foreach(t t8_voices t8_player)
   target_include_directories(${t} PRIVATE src)

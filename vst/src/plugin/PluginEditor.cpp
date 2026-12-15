@@ -44,7 +44,7 @@ Editor::Editor(Processor& p) : AudioProcessorEditor(p), proc(p) {
     auto opts = Opt {}
         .withBackend(Opt::Backend::webview2)
         .withWinWebView2Options(Opt::WinWebView2 {}
-            .withUserDataFolder(juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("808 Circuit WebView2"))
+            .withUserDataFolder(juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("808 SC WebView2"))
             .withBackgroundColour(juce::Colour(0xff15161a)))
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
@@ -78,7 +78,7 @@ void Editor::reload() {
 
 // a file the page would download (a recording, a kit, the favourites): saved where the user picks
 void Editor::save(const juce::var& file) {
-    const juce::String name = file["name"].toString().isNotEmpty() ? file["name"].toString() : juce::String("808 Circuit file");
+    const juce::String name = file["name"].toString().isNotEmpty() ? file["name"].toString() : juce::String("808 SC file");
     auto data = std::make_shared<juce::MemoryBlock>();
     { juce::MemoryOutputStream out(*data, false); juce::Base64::convertFromBase64(out, file["b64"].toString()); }
     const juce::File start = juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile(name);

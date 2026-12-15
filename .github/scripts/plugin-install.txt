@@ -1,0 +1,23 @@
+808 SC: the drum machine as a plugin (VST3, AU on Mac) and a standalone app.
+
+Mac
+  VST3:  copy "808 SC.vst3" to ~/Library/Audio/Plug-Ins/VST3 (or /Library/Audio/Plug-Ins/VST3)
+  AU:    copy "808 SC.component" to ~/Library/Audio/Plug-Ins/Components
+  App:   copy "808 SC.app" to Applications
+  The files aren't signed with a paid Apple certificate. If macOS refuses to open them, or says they are damaged,
+  run this in Terminal once (after copying):
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"808 SC.vst3" ~/Library/Audio/Plug-Ins/Components/"808 SC.component" /Applications/"808 SC.app"
+  Then restart your DAW (Logic: it rescans Audio Units on launch).
+
+Windows
+  VST3:  copy "808 SC.vst3" to C:\Program Files\Common Files\VST3
+  App:   run "808 SC standalone\808 SC.exe" (keep the Resources folder beside it)
+  Needs the Microsoft Edge WebView2 runtime, which Windows 10 and 11 already have.
+
+Linux
+  VST3:  copy "808 SC.vst3" to ~/.vst3
+  App:   run "808 SC standalone/808 SC" (keep the Resources folder beside it)
+  Needs WebKitGTK 4.1 (libwebkit2gtk-4.1-0) and GTK 3.
+
+Your presets and settings are kept in an "808 SC" folder in your user's application data. The plugin sits beside
+808 Circuit (it has its own plugin ID), so projects using 808 Circuit are unaffected.

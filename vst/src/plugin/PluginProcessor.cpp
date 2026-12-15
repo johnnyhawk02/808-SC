@@ -6,13 +6,13 @@
 namespace t8 {
 
 // localStorage keys kept with each plugin instance (the project's sound, patterns and mix). Every other key (the preset
-// library, favourites, settings) is shared by all instances, in the user's 808 Circuit folder, as in a browser.
+// library, favourites, settings) is shared by all instances, in the user's 808 SC folder, as in a browser.
 static const char* const PER_KEYS[] = { "elixir808-tr808", "elixir808-pats", "elixir808-vmix", "elixir808-lanes", "elixir808-rush",
     "elixir808-seqgroove", "elixir808-rec", "elixir808-recmode", "elixir808-loopbars", "elixir808-nextbar", "elixir808-xy2", "elixir808-tab" };
 bool Processor::isPerInstanceKey(const std::string& k) const { for (auto* p : PER_KEYS) if (k == p) return true; return false; }
 
 static juce::File globalFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("808 Circuit").getChildFile("storage.json");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("808 SC").getChildFile("storage.json");
 }
 static std::map<std::string, std::string> readGlobal() {
     std::map<std::string, std::string> out;
@@ -134,6 +134,7 @@ void Processor::record(const Json& mIn) {
     else if (type == "param") { char k[32]; std::snprintf(k, sizeof k, "01param:%04d", (int) m["par"].num()); put(k); }
     else if (type == "map808") put("02map808");
     else if (type == "set808") put("03set808:" + m["id"].str() + ":" + m["param"].str());
+    else if (type == "scdesign808") put("04scdesign808:" + m["id"].str());
     else if (type == "model808") put("04model808:" + m["id"].str());
     else if (type == "cache808") put("05cache808:" + m["id"].str());
     else if (type == "vmix808") put("06vmix808:" + m["id"].str());
@@ -219,7 +220,7 @@ static std::string escapeForScript(std::string s) {
 }
 juce::String Processor::pageHtml() {
     auto page = readAsset("index.html"), shim = readAsset("ui/shim.js"), boot = readAsset("ui/boot.js");
-    if (!page) return "<!doctype html><meta charset=utf-8><body style='font:14px sans-serif;padding:2em'>808 Circuit: the app's files are missing (Resources/app).";
+    if (!page) return "<!doctype html><meta charset=utf-8><body style='font:14px sans-serif;padding:2em'>808 SC: the app's files are missing (Resources/app).";
     Json init = Json::object();
     init.set("rate", outRate);
     {

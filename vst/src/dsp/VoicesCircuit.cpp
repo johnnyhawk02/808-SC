@@ -157,7 +157,7 @@ static const std::map<std::string, std::vector<std::array<double, 2>>> TOM_DECAY
     { "mc", { { 0, 0.32 }, { 0.25, 0.37 }, { 0.5, 0.47 }, { 0.75, 0.63 }, { 1, 1 }, { 1.1, 1.26 }, { 1.2, 1.63 }, { 1.25, 2.05 }, { 1.3, 2.68 }, { 1.32, 3 } } },
     { "hc", { { 0, 0.18 }, { 0.25, 0.24 }, { 0.5, 0.29 }, { 0.75, 0.47 }, { 1, 1 }, { 1.05, 1.29 }, { 1.1, 1.76 }, { 1.15, 2.65 }, { 1.16, 3 } } },
 };
-static std::array<double, 2> tomDecay(const std::string& key, double v) {
+std::array<double, 2> tomDecay(const std::string& key, double v) {
     const auto& T = TOM_DECAY.at(key);
     const double r = std::min(T.back()[1], std::max(T[0][1], decayMul(v)));
     size_t i = 1; while (i < T.size() - 1 && T[i][1] < r) i++;

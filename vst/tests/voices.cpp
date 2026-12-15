@@ -1,5 +1,5 @@
 // Renders the same sequence as ref-voices.mjs with the C++ port and compares it with the JS renders.
-//   voices <refdir> [sr] [seconds] [only]
+//   voices <refdir> [sr] [seconds] [only]   (MODEL=sc, SD_DESIGN=1, KNOBS=x as for ref-voices.mjs)
 #include "../src/dsp/Kit.h"
 #include <chrono>
 #include <cstdio>
@@ -15,6 +15,8 @@ int main(int argc, char** argv) {
     std::string only = argc > 4 ? argv[4] : "";
     auto t0 = std::chrono::steady_clock::now();
     Kit kit(sr);
+    { const char* m = getenv("MODEL"); for (int i = 0; i < 16; i++) kit.setModel(VOICE_IDS[i], m ? m : "circuit"); }
+    if (getenv("SD_DESIGN")) kit.setScDesign("sd", atoi(getenv("SD_DESIGN")));
     if (getenv("KNOBS")) { const double kv = atof(getenv("KNOBS")); for (int i = 0; i < 16; i++) for (auto q : kit.params(i)) kit.set(VOICE_IDS[i], q.id, q.id == "drive" ? kv / 2 : kv); }
     printf("kit built %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
     std::vector<std::vector<float>> split(16, std::vector<float>(64)); float* sp[16]; for (int i = 0; i < 16; i++) sp[i] = split[(size_t) i].data();

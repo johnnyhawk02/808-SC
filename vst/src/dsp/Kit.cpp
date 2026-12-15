@@ -119,8 +119,11 @@ Kit::Kit(double sr_) : sr(sr_) {
         // (the JS gives the cached voice the synth voice's knob list: the same ids and defaults as the circuit's)
         cached[(size_t) i] = std::make_unique<CachedVoice>(sr, circuit[(size_t) i]->params);
         accentAmt[(size_t) i] = 1;
-        setModel(VOICE_IDS[i], "circuit");
     }
+    // fourth model: SC, the synthetic voices (voices/sc/), on the same knobs
+    scBus = std::make_unique<ScMetalBus>(sr);
+    for (int i = 0; i < 16; i++) sc[(size_t) i] = makeSc(VOICE_IDS[i], sr, circuit[(size_t) i]->params, scBus.get());
+    for (int i = 0; i < 16; i++) setModel(VOICE_IDS[i], "circuit");
 }
 
 void Kit::set(const std::string& id, const std::string& param, double value) {
@@ -128,17 +131,19 @@ void Kit::set(const std::string& id, const std::string& param, double value) {
     if (param == "accent") { accentAmt[(size_t) i] = std::max(0.0, std::min(1.0, value)); return; }
     circuit[(size_t) i]->set(param, value);
     cached[(size_t) i]->set(param, value);
+    sc[(size_t) i]->set(param, value);
 }
 void Kit::setModel(const std::string& id, const std::string& m) {
     const int i = voiceIndex(id); if (i < 0) return;
     // (no synth model here: a voice set to cached before its hits arrive plays the circuit)
-    model[(size_t) i] = m == "cached" && cached[(size_t) i]->loaded() ? 1 : 0;
-    voices[(size_t) i] = model[(size_t) i] ? (Voice*) cached[(size_t) i].get() : circuit[(size_t) i].get();
+    model[(size_t) i] = m == "sc" ? 2 : m == "cached" && cached[(size_t) i]->loaded() ? 1 : 0;
+    voices[(size_t) i] = model[(size_t) i] == 2 ? (Voice*) sc[(size_t) i].get() : model[(size_t) i] == 1 ? (Voice*) cached[(size_t) i].get() : circuit[(size_t) i].get();
 }
 void Kit::fire(const std::string& id, double accent) {
     const int i = voiceIndex(id); if (i < 0) return;
     if (i == 15) { // ch: the open hat's cached hits fade; the circuit OH is choked by CH's envelope, or by a pulse
         cached[14]->choke();
+        sc[14]->choke();
         if (model[15] != 0) circuit[14]->choke();
     }
     voices[(size_t) i]->trigger(accent * accentAmt[(size_t) i]);
@@ -147,17 +152,29 @@ bool Kit::usesCircuit(const int* ids, int count) const {
     for (int k = 0; k < count; k++) { const int i = ids[k]; if (model[(size_t) i] == 0 || circuit[(size_t) i]->awake()) return true; }
     return false;
 }
+// one voice model into out. DRIVE: the circuit models (and their cached hits) clip in their own output op-amp; the
+// synthetic voices get the same op-amp law here
+void Kit::voiceOut(int i, Voice* v, float* out, int n) {
+    const double d = v->p("drive", 0);
+    if (!(d > 0) || v->ownsDriveFlag()) { v->render(out, n); return; }
+    (void) i;
+    if ((int) driveBuf.size() < n) driveBuf.resize((size_t) n);
+    float* b = driveBuf.data(); std::fill(b, b + n, 0.f);
+    v->render(b, n);
+    const double k = driveGain(d), m = driveComp(k);
+    for (int j = 0; j < n; j++) out[j] += railClip(k * b[j]) * m;
+}
 void Kit::render(float* const* split, int n) {
     if (usesCircuit(NOISE_IDX, 6)) noise->render(n);
     const bool met = usesCircuit(METAL_IDX, 4);
     metal->active = [met] { return met; };
     metal->render(n);
-    for (int i : ORDER) voices[(size_t) i]->render(split[i], n);
+    scBus->begin(); // (the SC cymbal and hats render it when they first need it)
+    for (int i : ORDER) voiceOut(i, voices[(size_t) i], split[i], n);
+    // the models that aren't selected finish any tail they were playing (circuit, cached, then sc, as the JS walks them)
     for (int i = 0; i < 16; i++) {
-        Voice* other = model[(size_t) i] ? (Voice*) circuit[(size_t) i].get() : (Voice*) cached[(size_t) i].get();
-        // (circuit first, then cached, as the JS walks its models)
-        if (model[(size_t) i]) { if (other->awake()) other->render(split[i], n); }
-        else if (other->awake()) other->render(split[i], n);
+        Voice* const others[3] = { circuit[(size_t) i].get(), cached[(size_t) i].get(), sc[(size_t) i].get() };
+        for (Voice* o : others) if (o != voices[(size_t) i] && o->awake()) voiceOut(i, o, split[i], n);
     }
 }
 
