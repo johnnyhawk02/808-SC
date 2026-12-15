@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.36.0
+
+- "random sounds" switches every sound off first (level to 0), and brings each one's level back as soon as its new
+  hits are made, BD up. Pressing it again, "factory sounds" or UNDO stops the run and gives the levels back.
+
 ## 0.35.0
 
 - "random sounds" goes one sound at a time from BD up: each sound's new hits are made before the next starts, with a

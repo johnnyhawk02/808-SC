@@ -276,25 +276,39 @@ function t8Factory(id) { t8UseKnobs(id, { level: t8.values[id].level }).then(() 
 function t8Undoable(ids, fn) {
   const was = Object.fromEntries(ids.map((id) => [id, { ...t8.values[id] }]));
   fn();
-  mUndoFn = () => Promise.all(ids.map((id) => t8UseKnobs(id, was[id]))).then(() => { mDrawAll(); t8Draw(); });
+  mUndoFn = () => (t8RandStop(), Promise.all(ids.map((id) => t8UseKnobs(id, was[id])))).then(() => { mDrawAll(); t8Draw(); });
   mUndo();
 }
 // the RND pop-up's sounds row: every sound at once
-// (random goes one sound at a time, from BD up: each one's new hits are made before the next starts, then a short gap,
-// so the audio doesn't break up with sixteen sounds being made at once. Pressing either again starts over)
-let t8RandRun = 0;
+// (random goes one sound at a time, from BD up: every sound is switched off (its level to 0) first, and each one's
+// level comes back once its new hits are made, then a short gap before the next starts, so the audio doesn't break
+// up with sixteen sounds being made at once. Pressing either again, or UNDO, stops it and gives the levels back)
+let t8RandRun = 0, t8RandLv = {};
 const t8Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function t8RandStop() {
+  t8RandRun++;
+  for (const id in t8RandLv) t8SetKnob(id, 'level', t8RandLv[id]);
+  if (Object.keys(t8RandLv).length) { t8RandLv = {}; t8Save(); mDrawAll(); t8Draw(); }
+}
 async function t8RandomAll() {
-  const run = ++t8RandRun;
+  t8RandStop();
+  const run = t8RandRun;
+  for (const id of T8_ORDER) { t8RandLv[id] = t8.values[id].level; t8SetKnob(id, 'level', 0, false); }
+  mDrawAll(); t8Draw();
   for (const id of T8_ORDER) {
     if (run !== t8RandRun) return;
     await t8Random(id);
     while (run === t8RandRun && t8Jobs[id] && !t8Jobs[id].error) await t8Sleep(100);
+    if (run !== t8RandRun) return;
+    t8SetKnob(id, 'level', t8RandLv[id]); delete t8RandLv[id]; mDrawAll(); t8Draw();
     await t8Sleep(300);
   }
 }
-$('m-snd-rand').addEventListener('click', () => t8Undoable(T8_IDS, t8RandomAll));
-$('m-snd-factory').addEventListener('click', () => { t8RandRun++; t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)); });
+$('m-snd-rand').addEventListener('click', () => {
+  t8RandStop(); // (so UNDO's snapshot has the real levels)
+  t8Undoable(T8_IDS, t8RandomAll);
+});
+$('m-snd-factory').addEventListener('click', () => { t8RandStop(); t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)); });
 const t8KnobText = (id, knobs) => T8_PARAMS[id].filter((p) => knobs?.[p.id] !== undefined).map((p) => `${p.name.toLowerCase()} ${Math.round(knobs[p.id] * 100)}`).join(' · ');
 function t8Draw() {
   document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.setAttribute('aria-pressed', T8_IDS.every((id) => t8Eng(id) === b.dataset.all)));
