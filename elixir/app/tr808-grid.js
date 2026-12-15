@@ -191,15 +191,18 @@ const g8Picks = {};
   $('m-g8-side').append(row);
 }
 for (const id of T8_ORDER) t8Card(id, $('m-g8-side'));
-// Autocache: everything plays cached except the sound being edited. Picking a sound on the grid, or moving one of its
-// knobs (here or on the 808 page), plays it on the circuit, so its knobs are heard as they move; moving away (another
-// sound, or another page) caches it at its new knobs and plays that (if no knob moved, it just goes back to cached).
+// Autocache: everything plays cached except the sound being edited. Moving one of its knobs (here or on the 808 page)
+// plays it on the circuit, so its knobs are heard as they move; 2 s after the last move, or on moving away (another
+// sound, or another page), it is cached at its new knobs and plays that. Just picking a sound keeps it cached.
 // Picking circuit by hand keeps it on the circuit; a sound on SC stays on SC (every knob plays live there).
 let g8Auto = null, g8Quiet = 0; // { id, moved }
 // (kept in the browser, so a reload in the middle of an edit still caches that sound)
 const G8_AUTO_KEY = '808sc-autocache';
 const g8AutoSave = () => { try { if (g8Auto) localStorage.setItem(G8_AUTO_KEY, JSON.stringify(g8Auto)); else localStorage.removeItem(G8_AUTO_KEY); } catch (e) {} };
+let g8IdleT = 0;
+const G8_IDLE_MS = 2000;
 function g8Unauto() {
+  clearTimeout(g8IdleT);
   const a = g8Auto; g8Auto = null; g8AutoSave();
   if (!a) return;
   if (a.moved) t8MakeCache(a.id); // (plays the circuit until its hits are ready, then cached)
@@ -212,12 +215,12 @@ function g8Edit(id, moved) {
     if (t8.models[id] !== 'cached' && !moved) return;
     g8Auto = { id, moved: false };
   }
-  if (moved) g8Auto.moved = true;
+  if (moved) { g8Auto.moved = true; clearTimeout(g8IdleT); g8IdleT = setTimeout(g8Unauto, G8_IDLE_MS); }
   g8AutoSave();
   if (t8.models[id] === 'cached') g8SetModel(id, 'circuit');
 }
 function g8Select(id) {
-  g8Edit(id, false);
+  if (g8Auto && g8Auto.id !== id) g8Unauto();
   g8.sel = id; g8Save(); g8Draw();
 }
 const g8SetKnob = t8SetKnob;

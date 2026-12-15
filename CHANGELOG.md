@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.21.0
+
+- **Lower CPU while not editing.** Picking a sound no longer switches it to the live circuit; it stays on its cached hits until you turn one of its knobs. Two seconds after the last knob move it is cached at the new settings and drops back to the cached hits, so an idle kit runs at a few percent instead of 10 to 20%. If a knob moves while a cache is rendering, it renders again rather than playing the old hits.
+
 ## 0.20.0
 
 - **No LXR code left in the app.** The port of the Erica Synths LXR-02 firmware (its drum engine, wavetables, parameter tables and FX) is deleted, with the LXR-02 kit files that came with it and the tools that checked the port against the firmware. Nothing you hear changes: every sound was already the 808 circuit, and the reverb, sidechain, sequencer and generator are 808 SC's own.

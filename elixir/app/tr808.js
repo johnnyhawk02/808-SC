@@ -165,6 +165,8 @@ function t8MakeCache(id) {
     t8DbDo('readwrite', (st) => st.put(entry, id)).catch((err) => console.warn('could not save 808 cache', err));
     await t8Loading[id]; // a shipped load in flight must not land after ours
     t8Sent.delete(id); delete t8Loading[id];
+    // (a knob moved while it rendered: those hits are old, so render again and keep the circuit meanwhile)
+    if (Object.keys(t8.values[id]).some((k) => !T8_LIVE.includes(k) && t8.values[id][k] !== j.knobs[k])) { t8MakeCache(id); return; }
     if (t8.models[id] !== 'sc') t8SetModel(id, 'cached'); // (unless it was switched to synthetic meanwhile)
     else t8Draw();
   };
