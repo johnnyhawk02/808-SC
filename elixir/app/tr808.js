@@ -37,7 +37,8 @@ try {
     t8SavedVals = s.values ?? {};
     if (s.syn?.sd === 1) t8.syn.sd = 1;
     for (const id of T8_IDS) {
-      if (['circuit', 'cached', 'sc'].includes(s.models?.[id])) t8.models[id] = s.models[id];
+      // (circuit only since 0.16.0: a sound saved on synthetic comes back as circuit, playing its cached hits)
+      if (['circuit', 'cached'].includes(s.models?.[id])) t8.models[id] = s.models[id];
       // (circuit plays from its cached hits; it plays the live circuit only mid-edit, so a sound left there by a
       // reload during an edit is picked up after loading, and any other goes back to its hits)
       if (t8.models[id] === 'circuit' && t8PendingAuto !== id) t8.models[id] = 'cached';
@@ -210,11 +211,7 @@ function t8Card(id, into) {
   const card = document.createElement('div');
   card.className = 'm-808-v';
   card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button>`
-    + '<span class="m-808-models m-seg" role="group" aria-label="Plays as"><button class="m-toggle" type="button" data-m="circuit" title="The circuit simulation: plays from hits it renders by itself, the live circuit while you turn its knobs">circuit</button>'
-    + (t8.syn[id]
-      ? '<button class="m-toggle" type="button" data-m="sc" data-d="1" title="Synthetic: algorithmic, resonators and noise fitted to recordings of an 808, not laid out like the circuit">synthetic</button>'
-        + '<button class="m-toggle" type="button" data-m="sc" data-d="2" title="Synthetic (circuit): a simplified circuit, laid out like the schematic">synthetic (circuit)</button></span></div>'
-      : '<button class="m-toggle" type="button" data-m="sc" title="Synthetic: a simplified circuit, every knob live, a fraction of the CPU">synthetic</button></span></div>')
+    + '</div>' // (no engine keys: every sound plays the circuit since 0.16.0)
     + '<div class="m-808-set"></div>'
     + '<span class="m-808-status"></span>'
     + '<button class="m-808-revert" type="button" hidden title="Forget your hits and go back to the shipped ones (default knobs)">revert</button>';

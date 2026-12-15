@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.16.0
+
+- **Circuit only.** The synthetic engine is gone from the app: no circuit / synthetic keys on top or on the sound cards (the CPU readout stays). Every sound plays the circuit, from the hits it renders by itself, as before. A sound you had on synthetic comes back as circuit.
+- Help updated to match.
+
 ## 0.15.0
 
 - The snare has three keys on its card: **circuit**, **synthetic** and **synthetic (circuit)**.
