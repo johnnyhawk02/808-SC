@@ -565,3 +565,13 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 .m-808-all .m-808-acts { display: none; }
 /* (factory sounds isn't a randomiser: no "rnd" tag on it) */
 .m .m-rand #m-snd-factory::before { content: none; }
+
+/* the sound picks over the side panel: bigger, each with a little rnd under it */
+.m .m-g8-picks { gap: 4px; }
+.m-g8-pick { display: flex; flex-direction: column; min-width: 0; }
+.m .m-g8-picks .m-toggle { min-height: 36px; font-size: 13px !important; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.m .m-g8-prnd { min-width: 0; min-height: 0; height: 16px; padding: 0; margin-top: -1px; font: inherit; font-size: 8px !important; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink); background: transparent; border: 1px solid currentColor; border-top: 0;
+  border-radius: 0 0 4px 4px; opacity: .55; cursor: pointer; }
+.m .m-g8-prnd:hover { opacity: 1; }
+.m .m-g8-prnd:active { background: var(--ink); color: var(--panel); }

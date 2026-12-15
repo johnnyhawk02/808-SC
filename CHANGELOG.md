@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.33.0
+
+- The sound picks over the side panel are bigger (36 px, 13 px type), each with a little RND under it: new parts and
+  knobs for that sound (as its card's RANDOM; UNDO takes it back), and it picks the sound so its card shows.
+
 ## 0.32.0
 
 - Parts no longer make the toms, congas or claves ring on forever. Each drum's two bridged-T capacitors are one dial

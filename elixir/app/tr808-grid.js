@@ -186,7 +186,12 @@ const g8Picks = {};
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'm-toggle'; b.textContent = id; b.title = `${T8_NAME[id]}: its controls`;
     b.addEventListener('click', () => g8Select(id));
-    row.append(b); g8Picks[id] = b;
+    // (under it, a little RND: new parts and knobs for that sound, as its card's RANDOM; UNDO takes it back)
+    const r = document.createElement('button');
+    r.type = 'button'; r.className = 'm-g8-prnd'; r.textContent = 'rnd'; r.title = `${T8_NAME[id]}: random parts and knobs`;
+    r.addEventListener('click', () => { g8Select(id); t8Undoable([id], () => t8Random(id)); });
+    const cell = document.createElement('div'); cell.className = 'm-g8-pick'; cell.append(b, r);
+    row.append(cell); g8Picks[id] = b;
   }
   $('m-g8-side').append(row);
 }
