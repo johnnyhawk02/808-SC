@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.27.0
+
+- **Noise source as on the schematic.** The noise generator's amplifier (IC24a) has a 22p capacitor across its 1M feedback resistor on every 808 from the 6th production lot on (C202, on the schematic's "6 lot ~" inset). That takes the top off the noise above about 7 kHz. The app's noise was plain white until now; it now has that pole, at the same 130 mV rms. The clap, maracas and snare are all closer to the 808 recordings (the clap's tone gap roughly halves above 3 kHz, the maracas' average gap drops from 7 to 4 dB). The toms' noise burst shifts very slightly. Cached hits for the snare, clap, maracas and toms rendered again.
+
 ## 0.26.0
 
 - **Hand clap back to the schematic's part values.** The clap was built from the schematic, but seven of its capacitors had been fitted to a real 808 recording, some far outside any tolerance. Five of them are back to the printed values. Two stay changed, for stated reasons: C140 is .027u (printed .0027u, which gives a 4 ms window and a single clap; the manual's own description gives the ~30 ms window that .027u makes, so it is taken as a misprint), and C144 is .39u (a .47u electrolytic at the low end of its tolerance), which gives the recording's 11 ms clap spacing. The claps now land at 0, 11.5, 23 and 31 ms, against 0, 11.2, 23.5 and 31 ms on the recording. The clap is a little brighter than before. Cached hits rendered again.
