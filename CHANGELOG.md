@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.19.0
+
+- **No more distortion or compressor.** The master inserts (section 3 of fx · master) are gone from the page and from the engine: the mix now runs sidechain, reverb send, out. Presets that set them load fine and simply play without them.
+- The footer credit no longer says the sequencer came from LXR-02 code. It now says the app still bundles code ported from the LXR-02 firmware, which is true until that engine port is taken out.
+
 ## 0.18.1
 
 - The footer no longer calls 808 SC an "Erica Synths LXR-02 port". It now reads "TR-808 circuit drum machine, GPL-3.0", with a short credit that the fx and sequencer come from LXR-02 code.

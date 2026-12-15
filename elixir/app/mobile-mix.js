@@ -1,9 +1,8 @@
-// ---- the fx page: the reverb send's settings on faders (the distortion is on the master page; random
+// ---- the fx page: the reverb send's settings on faders (no distortion or compressor since 0.19.0; random
 // fx and alter fx are on the perf page) ----
 const fxF = (box, label, A) => mFader($(box), label, { min: A.min, max: A.max, step: A.step || 1, get: A.get, set: (v) => { A.set(v); setDirty(true); }, show: A.show, dflt: A.dflt });
 const fxSend = (k) => ({ ...mAllSend(k), show: (v) => mPct(v), dflt: 0 });
 const fxPar = (p, dflt) => ({ min: 0, max: 127, get: () => values[p], set: (v) => setValue(p, v, true), show: String, dflt });
-const fx3P = (i) => ({ min: 0, max: 127, get: () => fx3.dist.p[i], set: (v) => { fx3.dist.p[i] = v; sendMix(); }, show: String, dflt: FX3_0.dist.p[i] });
 // (the echo was taken out in 0.17.0: the reverb is the only send, with a choice of reverbs)
 // reverb (send 2, where the ring mod was; its sends are still mix.ring): the IR (picked in its header, app/irverb.js), send,
 // pre-delay, length (how much of the IR), low cut, tone (a low-pass) and width
@@ -19,14 +18,6 @@ fxF('m-fx-ring', 'width', verbP('width', (v) => `${Math.round(v / 64 * 100)}%`))
 const GATE_N = ['off', '1/64', '1/32', '1/16T', '1/16', '1/8T', '1/16.', '1/8', '1/4T', '1/8.', '1/4', '1/2T', '1/4.', '1/2', '1/2.', '1 bar'];
 fxF('m-fx-ring', 'gate', { ...verbP('gate', (v) => GATE_N[v]), max: GATE_N.length - 1 });
 fxF('m-fx-ring', 'gate fine', { ...verbP('gfine', (v) => `${v > 0 ? '+' : ''}${v}%`), min: -50, max: 50 });
-
-// ---- the master page's distortion: the whole mix through it (after the sidechain's duck), into the compressor; the
-// page runs top to bottom in signal order: sidechain, distortion, compressor. Mix (0 bypasses it), type (tube,
-// fold or rat), drive, color, tone, volume ----
-fxF('m-dist', 'mix', { min: 0, max: 100, get: () => fx3.dist.mix || 0, set: (v) => { fx3.dist.mix = v; sendMix(); }, show: (v) => (v ? v + '%' : 'off'), dflt: 0 });
-const DIST_T = LXR.DIST_NAMES.map((n) => n.toLowerCase());
-fxF('m-dist', 'type', { min: 0, max: DIST_T.length - 1, get: () => fx3.dist.type, set: (v) => { fx3.dist.type = v; sendMix(); }, show: (v) => DIST_T[v], dflt: 0 });
-['drive', 'color', 'tone', 'volume'].forEach((l, i) => fxF('m-dist', l, fx3P(i)));
 
 // ---- the mix page: each drum's reverb send, then its level, a column a drum ----
 const XS = ['d1', 'd2', 'd3', 'sn', 'cy', 'hh'];

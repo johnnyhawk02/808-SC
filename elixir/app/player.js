@@ -230,13 +230,12 @@ class Player {
     // rushT: the track the rush hands the hits to and rolls on (3, the snare, unless another is picked; Elixir Mobile)
     this.rushT = 3;
     this.rush = 0; this.rushPh = null; this.rushLog = 1; this.rushHead = null; this.rushGap = 0; this.clock = 0; this.snareAt = -1e9;
-    // and above 90 a high-pass on the whole mix, before the master compressor: 30 Hz at 90 up to 1.5 kHz at 100
+    // and above 90 a high-pass on the whole mix: 30 Hz at 90 up to 1.5 kHz at 100
     // (hpLog: its cutoff in log Hz, gliding; hpMix: how much of it is heard, faded in and out so it never clicks;
     // hpOn false: off and its state cleared, the mix untouched)
     this.hpOn = false; this.hpLog = Math.log(30); this.hpMix = 0; this.hpG = 0; this.hpS = new Float64Array(4);
-    // master: drum 1 ducks the other voices (before the FX bus), then a compressor
-    // on the whole mix, the same design as the LXR-02's FX compressor
-    this.master = { comp: true, thresh: -12, ratio: 3, attack: 5, release: 120, makeup: 0, duck: 0.4, duckRelease: 150, duckFx: false, duckOn: true, space: 0 };
+    // master: drum 1 ducks the other voices (before the reverb send). (No distortion or compressor since 0.19.0)
+    this.master = { duck: 0.4, duckRelease: 150, duckFx: false, duckOn: true, space: 0 };
     // the sidechain's spacer (after Trackspacer): drum 1 also carves room for itself in the other voices, band by band.
     // Eight band-passes an octave apart from 60 Hz run on drum 1 and on the others' mix; where drum 1 has energy in a band,
     // that band of the others is turned down, by up to space (100 = -20 dB). Each band is a peaking cut, x + (gain - 1)
@@ -246,16 +245,12 @@ class Player {
     this.spS = new Float64Array(48); this.spEnv = new Float32Array(8); this.spG = new Float32Array(8).fill(1);
     this.spL = new Float32Array(64); this.spR = new Float32Array(64); this.spKey = new Float32Array(64); this.spOn = false;
     // (the echo, the engine's own FX bus, was taken out in 0.17.0: the reverb is the only send.)
-    // Two more of the firmware's FX: the reverb (written for it but never switched on) as the send bus (wet only, the
-    // voices keep their dry path), and in Elixir Mobile the distortion as an insert
-    // on the whole mix, before the compressor. (Send 2 was the ring mod; its sends, sendR, now feed the reverb)
-    this.dist = new LXR.FxBus(); this.dist.fxType = LXR.FX_DISTORTION; this.dist.forceWet = true;
+    // the convolution reverb as the send bus (wet only, the voices keep their dry path). (Send 2 was the ring mod; its
+    // sends, sendR, now feed the reverb)
     this.verb = new IrVerb(LXR.REAL_FS); this.verbIn = new Float32Array(64);
-    this.fxRng = new LXR.Rng(0x2545f491);
-    this.sendD = new Float32Array(6); this.sendR = new Float32Array(6);
-    this.distMix = 0; this.distAt = 0;
-    this.busIn = new Float32Array(128); this.busOut = new Int16Array(128);
-    this.duckEnv = 0; this.duckAt = 1; this.compEnv = 0; this.gr = 0; this.duckMin = 1;
+    this.sendR = new Float32Array(6);
+    this.busIn = new Float32Array(128);
+    this.duckEnv = 0; this.duckAt = 1; this.duckMin = 1;
     // level meters: each voice's peak after its fader, accent, mute and duck
     this.lvl = new Float32Array(6); this.lvlN = 0; this.lvlOn = false;
     this.events = [];
@@ -281,13 +276,9 @@ class Player {
     else if (m.type === 'atBar') { if (this.playing) this.atBar.push(m.m); else this.msg(m.m); }
     else if (m.type === 'mix') {
       if (m.master) Object.assign(this.master, m.master);
-      if (m.dist) {
-        this.dist.distortion.type = m.dist.type;
-        m.dist.p.forEach((v, i) => this.dist.setParameter(i, v / 127));
-        this.distMix = (m.dist.mix || 0) / 100;
-        if (m.verb) this.verb.set(m.verb);
-        this.sendD.set(m.sendD); this.sendR.set(m.sendR);
-      } this.fxAmt.set(m.fx); }
+      if (m.verb) this.verb.set(m.verb);
+      if (m.sendR) this.sendR.set(m.sendR);
+      this.fxAmt.set(m.fx); }
     else if (m.type === 'rec') {
       // recorder: free starts now; a loop waits for the first step of a bar and stops after its bars
       // with a count-in, the take starts on the bar after a counted one (from stop the count keeps its own time)
@@ -506,9 +497,9 @@ class Player {
         if (this.fresh) { this.fresh = false; this.schedule(this.step, this.bar, this.toNext); }
         const next = (this.step + 1) % 16;
         this.schedule(next, next === 0 ? this.bar + 1 : this.bar, this.toNext + len);
-        this.events.push({ type: 'step', step: this.step, bar: this.bar, hits: this.sched[this.step] || [], gr: this.gr, duck: this.duckMin });
+        this.events.push({ type: 'step', step: this.step, bar: this.bar, hits: this.sched[this.step] || [], duck: this.duckMin });
         this.sched[this.step] = [];
-        this.gr = 0; this.duckMin = 1;
+        this.duckMin = 1;
         this.step = next;
         if (this.step === 0) this.bar++;
         this.toNext += len;
@@ -631,33 +622,7 @@ class Player {
       if (any) for (let i = 0; i < 64; i++) vi[i] = (bi[2 * i] + bi[2 * i + 1]) / 65536; else vi.fill(0);
       bus.bpm = this.bpm; bus.process(vi, L, R, mk * fd0, mk * (fd0 + fdd * 64));
     }
-    // the distortion, a master insert (not in the firmware's routing): the whole mix through the firmware's distortion,
-    // blended in at its mix amount, ramped across the block, before the high-pass and the compressor; at 0 it's bypassed
-    if (this.distMix || this.distAt) {
-      const bi = this.dist.input;
-      for (let i = 0; i < 64; i++) { bi[2 * i] = Math.max(-32768, Math.min(32767, Math.round(L[i] * 32768))); bi[2 * i + 1] = Math.max(-32768, Math.min(32767, Math.round(R[i] * 32768))); }
-      const bo = this.busOut; bo.fill(0);
-      this.dist.process(bo, 64, this.fxRng);
-      const m0 = this.distAt, m1 = this.distMix;
-      for (let i = 0; i < 64; i++) { const m = m0 + (m1 - m0) * (i + 1) / 64; L[i] += (bo[2 * i] / 32768 - L[i]) * m; R[i] += (bo[2 * i + 1] / 32768 - R[i]) * m; }
-      this.distAt = m1;
-    }
     if (this.rush > S.hp || this.hpOn) this.highPass(L, R);
-    if (M.comp) {
-      // peak detector in dB, attack/release smoothing, gain = over * (1/ratio - 1) + makeup
-      const ca = Math.exp(-1000 / (M.attack * LXR.REAL_FS)), cr = Math.exp(-1000 / (M.release * LXR.REAL_FS));
-      const slope = 1 / M.ratio - 1, mk = Math.pow(10, M.makeup / 20);
-      let env = this.compEnv, gr = this.gr;
-      for (let i = 0; i < 64; i++) {
-        const peak = Math.max(Math.abs(L[i]), Math.abs(R[i])) + 1e-9;
-        const over = Math.max(0, 20 * Math.log10(peak) - M.thresh);
-        env = over + (over > env ? ca : cr) * (env - over);
-        const g = Math.pow(10, env * slope / 20) * mk;
-        L[i] *= g; R[i] *= g;
-        gr = Math.max(gr, -env * slope);
-      }
-      this.compEnv = env; this.gr = gr;
-    }
     // the recorder takes the finished mix at the engine's own rate
     const r = this.rec;
     if (r && r.on) { r.L.set(L, r.n); r.R.set(R, r.n); r.n += 64; if (r.n === r.L.length) this.recFlush(); }

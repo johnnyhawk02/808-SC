@@ -40,33 +40,13 @@ drawMacros = function () { mDrawMacros(); mDrawAll(); };
 const mXDepth = (v) => { $('xdepth').value = v; $('xdepth').dispatchEvent(new Event('input')); };
 mFader($('m-perf-src'), 'crossfeed', { min: 0, max: 100, get: () => Number($('xdepth').value), set: mXDepth, show: (v) => (v ? v + '%' : 'off'), dflt: 100 });
 
-// ---- compressor tab ----
+// ---- sidechain faders ----
 const mMaster = (box, label, key, lo, hi, step, show) => mFader(box, label, { min: lo, max: hi, step, get: () => master[key],
   set: (v) => { master[key] = v; sendMix(); }, show, dflt: MASTER0[key] });
-mMaster($('m-comp'), 'threshold', 'thresh', -40, 0, 1, (v) => v + ' dB');
-mFader($('m-comp'), 'ratio', { min: 0, max: RATIOS.length - 1, get: () => Math.max(0, RATIOS.indexOf(master.ratio)),
-  set: (v) => { master.ratio = RATIOS[v]; sendMix(); }, show: (v) => RATIOS[v] + ':1', dflt: RATIOS.indexOf(MASTER0.ratio) });
-mMaster($('m-comp'), 'attack', 'attack', 1, 50, 1, (v) => v + ' ms');
-mMaster($('m-comp'), 'release', 'release', 20, 500, 10, (v) => v + ' ms');
-mMaster($('m-comp'), 'makeup', 'makeup', 0, 12, 1, (v) => '+' + v + ' dB');
 mFader($('m-duck'), 'amount', duckFader);
 mMaster($('m-duck'), 'release', 'duckRelease', 30, 600, 10, (v) => v + ' ms');
 // space: drum 1 also cuts the others' frequencies where it plays (a spacer, after Trackspacer), on the same switch and release
 mMaster($('m-duck'), 'space', 'space', 0, 100, 5, (v) => (v ? v + '%' : 'off'));
-const mCompOn = () => {
-  const on = $('comp-on').getAttribute('aria-pressed') === 'true';
-  $('m-comp-on').setAttribute('aria-pressed', on); $('m-comp-on').textContent = on ? 'on' : 'off';
-  $('m-comp').classList.toggle('off', !on);
-};
-$('m-comp-on').addEventListener('click', () => $('comp-on').click());
-new MutationObserver(mCompOn).observe($('comp-on'), { attributes: true, attributeFilter: ['aria-pressed'] });
-// the gain reduction meter: a bar, fed by the same reading as the desktop needle
-const mGrSet = grVu.set;
-grVu.set = (db) => {
-  mGrSet(db);
-  const d = Math.max(0, Math.min(20, db || 0));
-  $('m-gr').style.width = (Math.log1p(d) / Math.log1p(20) * 100).toFixed(1) + '%'; $('m-gr-out').textContent = `${d.toFixed(1)} dB`;
-};
 // and the sidechain's: how far drum 1 is turning the rest down, the same scale
 const mDkSet = duckVu.set;
 duckVu.set = (db) => {

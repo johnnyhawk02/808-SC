@@ -73,9 +73,6 @@ function syncFx() {
     set: setEchoTime, dflt: () => Math.round(posOf(3 / 16) * 1000) }),
     knob('tone', PAR.FX_P3, true), knob('feedback', PAR.FX_P4, true), dialKnob('width', { max: 200, show: (v) => v + '%', detents: [[100, true]], jump: false, get: () => fx3.echo.pct,
       set: (v) => { fx3.echo.pct = v; sendMix(); }, dflt: () => FX3_0.echo.pct }));
-  fxPick($('r-dist'), LXR.DIST_NAMES.map((n) => n.toLowerCase()), () => fx3.dist.type, (i) => { fx3.dist.type = i; sendMix(); });
-  const kd = $('k-dist'); kd.innerHTML = '';
-  ['drive', 'color', 'tone', 'volume'].forEach((l, i) => kd.append(fx3Knob(l, () => fx3.dist.p, i, FX3_0.dist.p[i])));
   fxPick($('r-ring'), LXR.OSC_WAVE_NAMES.map((n) => n.toLowerCase()), () => fx3.ring.wave, (i) => { fx3.ring.wave = i; sendMix(); });
   const kr = $('k-ring'); kr.innerHTML = '';
   kr.append(fx3Knob('freq', () => fx3.ring, 'freq', FX3_0.ring.freq));
@@ -87,7 +84,7 @@ function syncMixer() {
 }
 function sendMix() {
   irWant(fx3.ir || FX3_0.ir, (fx3.verb || FX3_0.verb).len ?? FX3_0.verb.len);
-  send({ type: 'mix', master: { ...master }, fx: mix.fx.map((v) => v / 100), echo: fx3.echo, dist: fx3.dist, ring: fx3.ring, verb: fx3.verb || FX3_0.verb,
-    sendD: mix.dist.map((v) => v / 100), sendR: mix.ring.map((v) => v / 100) });
+  send({ type: 'mix', master: { ...master }, fx: mix.fx.map((v) => v / 100), echo: fx3.echo, ring: fx3.ring, verb: fx3.verb || FX3_0.verb,
+    sendR: mix.ring.map((v) => v / 100) });
 }
 

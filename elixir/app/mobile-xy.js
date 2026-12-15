@@ -15,7 +15,7 @@ const XY_PLACES = (() => {
     { name: 'perf', groups: faders([['perf', 'm-perf-src']]).map(([h, axes]) => [h, axes.filter((a) => ['tempo', 'sidechain'].includes(a.label))]) },
     { name: 'fx', groups: faders([['reverb', 'm-fx-ring']]) },
     { name: 'mix', groups: faders([['verb send', 'm-mix-ring'], ['pan', 'm-mix-pan'], ['level', 'm-mix-vol']]) },
-    { name: 'master', groups: faders([['sidechain', 'm-duck'], ['distortion', 'm-dist'], ['compressor', 'm-comp']]) }];
+    { name: 'master', groups: faders([['sidechain', 'm-duck']]) }];
 })();
 // two pads, one above the other, each with its own x and y picks: [pad][axis] = [place, group, item]
 const XY_KEY = 'elixir808-xy2';

@@ -12,4 +12,4 @@ function mDepth() {
 }
 addEventListener('resize', mDepth);
 requestAnimationFrame(mDepth);
-mSync(); mUndo(); mCompOn(); mDrawAll();
+mSync(); mUndo(); mDrawAll();

@@ -1,5 +1,5 @@
 // ---- mixer ----
-const MASTER0 = { comp: true, thresh: -12, ratio: 3, attack: 5, release: 120, makeup: 0, duck: 0.4, duckRelease: 150, duckFx: false, duckOn: true, space: 0 };
+const MASTER0 = { duck: 0.4, duckRelease: 150, duckFx: false, duckOn: true, space: 0 };
 const master = { ...MASTER0 };
 const CH = ['DRUM 1', 'DRUM 2', 'DRUM 3', 'SNARE', 'CYMBAL', 'HIHAT'];
 // sends per voice: fx = echo (the engine's FX bus), dist = distortion, ring = ring mod, 0..100
@@ -118,9 +118,8 @@ CH.forEach((name, n) => {
     if (values[out6] !== out) setValue(out6, out, true);
     sendMix();
   }, 0);
-  const dd = miniDial('dist', `${name} distortion send`, () => mix.dist[n], (v) => { mix.dist[n] = v; sendMix(); }, 0);
   const rd = miniDial('ring', `${name} ring mod send`, () => mix.ring[n], (v) => { mix.ring[n] = v; sendMix(); }, 0);
-  sends.append(fxd.el, dd.el, rd.el); el.querySelector('.pan').append(panD.el);
+  sends.append(fxd.el, rd.el); el.querySelector('.pan').append(panD.el);
   // mute: the sequencer stops playing this voice (pads and MIDI still do); not saved
   const muteB = el.querySelector('.mute');
   muteB.addEventListener('click', () => {
@@ -133,7 +132,7 @@ CH.forEach((name, n) => {
   const [rb, ab] = row.querySelectorAll('button');
   rb.addEventListener('click', () => randomOne(n)); ab.addEventListener('click', () => alterOne(n));
   $('vrand').appendChild(row);
-  const redraw = () => { fxd.draw(); dd.draw(); rd.draw(); };
+  const redraw = () => { fxd.draw(); rd.draw(); };
   // after a kit load (useKit sets the sends): redraw, and route the echo bus to match
   fxButtons[n] = () => {
     const out = mix.fx[n] > 0 ? LXR.MIXER_ROUTING_FX_BUS : 0;
