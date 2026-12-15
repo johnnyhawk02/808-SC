@@ -135,17 +135,7 @@ const g8Cells = {}, g8Labs = {}, g8LabsR = {};
   // (cmd or ctrl + click: a whole bar, 16 steps)
   $('m-g8-left').addEventListener('click', (e) => shift(e.metaKey || e.ctrlKey ? -16 : -1));
   $('m-g8-right').addEventListener('click', (e) => shift(e.metaKey || e.ctrlKey ? 16 : 1));
-  // generator: press it and the generator page's pattern plays (generator mode, shown in the lanes); the button then says
-  // insert into pattern N, and pressing that overwrites the pattern picked with what the generator is playing (one bar) and goes back to
-  // the patterns. A pattern button (or key 1 to 8) leaves generator mode without writing. Right-click a pattern > record
-  // works here too: it loop-records the generator into that pattern
-  $('m-g8-gen').addEventListener('click', () => {
-    if (g8.mode !== 'gen') { g8.mode = 'gen'; setSource('perform'); generate(); sendSeq(); g8Send(); g8Draw(); return; }
-    const L = g8FromTracks();
-    if (g8.rec === g8.cur) g8RecStop();
-    g8.mode = 'lanes'; g8.lanes = L; g8.lens[g8.cur] = 1; g8.page = 0;
-    g8Send(); g8Draw();
-  });
+  // (the generator is gone from here: the presets button sits where it was, see the end of this file)
 }
 // Painting: press on a step and drag across others (any lanes). The first step decides what the drag does: a tap on an
 // empty step puts notes on, on a full one takes them off; with cmd (ctrl) it puts accents on, or takes them off (the
@@ -300,8 +290,7 @@ function g8Draw() {
   });
   $('m-g8-less').disabled = n < 2;
   $('m-g8-more').disabled = !lanes || n >= 4;
-  $('m-g8-gen').setAttribute('aria-pressed', !lanes); $('m-g8-gen').classList.toggle('ask', !lanes); $('m-g8-gen').textContent = lanes ? 'generator' : `insert into pattern ${g8.cur + 1}`;
-  $('m-g8-gen').title = lanes ? 'Open the generator over the grid and play its pattern (insert then puts it into the pattern picked)' : `Write what the generator plays into pattern ${g8.cur + 1}`;
+  g8PreName();
   g8Over(!lanes);
   $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records from the next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
 }
@@ -350,3 +339,24 @@ M_PAGE_NAMES.grid = 'grid';
 g8Order();
 g8Send();
 g8Draw();
+
+// Presets on the grid page (desktop): the button under the grid names the preset and opens them in a pop-up over the
+// page (the presets page's own card, moved in, so it works just as there); the prst tab goes. Close, Esc or a click
+// outside shuts it. A phone keeps its presets beside the grid.
+function g8PreName() { const k = kitList[Number($('kit').value)]; $('m-g8-prename').textContent = k ? k.name : '—'; }
+if (!document.documentElement.classList.contains('fit')) {
+  $('m-prepop').querySelector('.m-prepop-box').append(document.querySelector('.m-presets-card'));
+  document.querySelector('[data-m-tab="presets"]').hidden = true;
+}
+const g8PreShut = () => { $('m-prepop').hidden = true; $('m-g8-pre').setAttribute('aria-pressed', false); };
+function g8PreOpen() {
+  $('m-prepop').hidden = false; $('m-g8-pre').setAttribute('aria-pressed', true); mDrawPresets();
+  $('m-plist').querySelector('li.cur')?.scrollIntoView({ block: 'center' });
+}
+$('m-g8-pre').addEventListener('click', () => ($('m-prepop').hidden ? g8PreOpen() : g8PreShut()));
+$('m-prepop-close').addEventListener('click', g8PreShut);
+$('m-prepop').addEventListener('pointerdown', (e) => { if (e.target === $('m-prepop')) g8PreShut(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('m-prepop').hidden) { e.stopImmediatePropagation(); g8PreShut(); } }, true);
+{ const draw = mDrawPresets; mDrawPresets = function () { draw.apply(this, arguments); g8PreName(); }; }
+$('kit').addEventListener('change', g8PreName);
+g8PreName();

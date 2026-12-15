@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.34.0
+
+- No generator on the grid page. Where its button was, a "preset: name" button opens the presets in a pop-up over the
+  page (save, search, star, load, import, export, as on the old prst page); close, Esc or a click outside shuts it. The
+  prst tab is gone from the desktop (o and / open the pop-up). A phone keeps its presets beside the grid.
+
 ## 0.33.0
 
 - The sound picks over the side panel are bigger (36 px, 13 px type), each with a little RND under it: new parts and

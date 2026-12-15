@@ -46,11 +46,14 @@ function mTab(t) {
   }
   if (mWide.matches) {
     if (t === 'play') return;
+    // (the presets are a pop-up over the grid page now: see the end of tr808-grid.js)
+    if (t === 'presets') { mTab('grid'); g8PreOpen(); return; }
     $('m').dataset.page = t;
     document.querySelectorAll('[data-m-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.mTab === t));
     if (t === 'presets') mDrawPresets();
     return;
   }
+  if (t === 'presets') { mTab('grid'); g8PreOpen(); return; } // (a pop-up over the grid page)
   const el = document.querySelector(`[data-m-panel="${t}"]`);
   mShown(t);
   mPages.scrollTo({ left: el.offsetLeft - mPages.offsetLeft, behavior: 'instant' }); // (straight there, no slide)

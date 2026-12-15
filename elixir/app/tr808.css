@@ -575,3 +575,18 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
   border-radius: 0 0 4px 4px; opacity: .55; cursor: pointer; }
 .m .m-g8-prnd:hover { opacity: 1; }
 .m .m-g8-prnd:active { background: var(--ink); color: var(--panel); }
+
+/* presets on the grid page: the button where the generator was, and its pop-up over the page */
+.m .m-g8-foot #m-g8-pre { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 10px; }
+.m .m-g8-foot #m-g8-pre b { font-weight: 600; }
+.m-g8-card { position: relative; }
+.m-prepop { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .18); }
+.m-prepop[hidden] { display: none; }
+.m-prepop-box { width: min(460px, 92%); height: 92%; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel); color: var(--ink);
+  border: 1px solid var(--ink); border-radius: 8px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); }
+.m-prepop-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px; }
+.m-prepop-head b { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.m-prepop .m-presets-card { min-height: 0; border: 0; box-shadow: none; background: none; }
+/* (no prst tab on the desktop now: the three tabs left fill the row) */
+@media (min-width: 1000px) { html:not(.fit) .m.m-no808 > .m-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fit .m #m-g8-pre { display: none; } /* (a phone has its presets beside the grid) */
