@@ -3,6 +3,13 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.18.0
+
+- **62 beat presets built in**, on the prst page: electro and Miami bass, boom bap, lo-fi, trap, drill, G-funk, new jack, crunk, phonk, trip hop, house, deep house, tribal, techno, warehouse, Detroit, minimal, dub techno, acid, industrial, 2-step, UK funky, breaks, big beat, drum and bass, jungle, halftime, dembow, dancehall, one drop, moombahton, cumbia, bossa nova, baile funk, afrobeats, amapiano, gqom, kuduro, samba, funk, disco, gated 80s, synthwave, synth pop, slow jam, footwork, Jersey club and more. Each one is a whole beat: its tempo and groove (swing, shuffle, laid back, drunk...), the sounds' knobs, levels, pans and reverb sends, a reverb type and length, the distortion, compressor and sidechain.
+- Each preset fills patterns 1 to 5: **1 main**, **2 variation**, **3 main with a fill** on its last beat, **4 breakdown** (no kick) and **5 intro** (kick and hats). 6 to 8 stay empty for your own.
+- Only a few knobs that bake into the cached hits move in each preset, so a preset that changes them makes new hits for just those sounds as it loads (the circuit plays them meanwhile).
+- The presets are written in `elixir/presets-src/beats.mjs` (patterns as `X..x` text); `node presets-src/beats.mjs` rewrites `presets/beats.json`.
+
 ## 0.17.0
 
 - **No more echo.** The echo send is gone everywhere: the echo row on fx · master, the echo knob on every mix strip and beside each sound on the grid, and the echo bits of random fx. The engine no longer runs the echo at all, so a little less CPU. Presets that had echo on play without it.
