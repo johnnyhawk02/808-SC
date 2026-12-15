@@ -1498,10 +1498,13 @@ export class LxrEngine {
    * mixer_calcNextSampleBlock(), up to the per-voice outputs: renders the next 64 samples
    * of each voice into this.out[0..5] (int16, mono, before panning and the FX bus)
    */
-  renderBlock() {
+  // voices = false (808 SC): only the modulation (the LFOs still move the FX bus); the six LXR drum voices aren't
+  // synthesised, since 808 SC plays its 808 sounds in their place and never hears them
+  renderBlock(voices = true) {
     this._resetTargets();
     for (const vm of this.velocityModulators) this._modUpdate(vm, vm.lastVal);
     for (const lfo of this.lfos) this._modUpdate(lfo.modTarget, lfo_calc(lfo, this.rng));
+    if (!voices) return this.out;
     SVF_recalcFreq(this.drums[0].filter);
     SVF_recalcFreq(this.drums[1].filter);
     SVF_recalcFreq(this.drums[2].filter);

@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.16.1
+
+- **About 40% less CPU while playing, same sound.** The engine no longer synthesises the six drum voices of the original LXR engine, which it had been computing every block and then discarding (808 SC plays its 808 sounds in their place). The output is identical sample for sample; the LFOs still move the effects as before.
+
 ## 0.16.0
 
 - **Circuit only.** The synthetic engine is gone from the app: no circuit / synthetic keys on top or on the sound cards (the CPU readout stays). Every sound plays the circuit, from the hits it renders by itself, as before. A sound you had on synthetic comes back as circuit.

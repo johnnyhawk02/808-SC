@@ -553,7 +553,8 @@ class Player {
       this.queue = keep;
     }
     this.clock += 64;
-    const out = this.e.renderBlock(), e = this.e;
+    // (the LXR drum voices are never heard here, so they aren't synthesised: their channels carry the 808 sounds)
+    const out = this.e.renderBlock(false), e = this.e;
     if (this.k808) this.render808(out); else for (let c = 0; c < 6; c++) out[c].fill(0);
     const pans = [e.drums[0], e.drums[1], e.drums[2], e.snare, e.cymbal, e.hat];
     const [L, R] = dst;
