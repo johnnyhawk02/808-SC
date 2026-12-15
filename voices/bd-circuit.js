@@ -96,7 +96,7 @@ export class BDCircuit extends Voice {
     this.vr5.g = 1 / ((vr5 * 10e3) / (vr5 + 10e3));
     // schematic parts on the sound's card (dsp/parts.js): x their knob
     const k = (id) => partMul(this.p[id]);
-    this.cT[0].c = 0.015e-6 / pitchMul(this.p.pitch) * k('C41'); this.cT[1].c = 0.015e-6 / pitchMul(this.p.pitch) * k('C42');
+    for (const cap of this.cT) cap.c = 0.015e-6 / pitchMul(this.p.pitch) * k('C41+C42');
     this.c40.c = Math.max(1e-12, 0.015e-6 * amtMul(this.p.click) * k('C40'));
     this.c38.c = 0.1e-6 * spanMul(this.p.attack, 3) * k('C38');
     this.r166.g = 1 / (6.8e3 * k('R166')); this.r170.g = 1 / (470e3 * k('R170')); this.c45.c = 0.1e-6 * k('C45');

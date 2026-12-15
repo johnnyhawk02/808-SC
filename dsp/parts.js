@@ -10,7 +10,9 @@
 // where the switch puts two capacitors in parallel the dial scales both.
 import { clamp } from './core.js';
 
-const T = (id, v, what) => ({ id, v, what });
+// lo / hi: the dial's ends as multiples of the value (default x1/4 .. x4); narrower where the circuit
+// sits near oscillating, so the dial stays musical
+const T = (id, v, what, lo = 0.25, hi = 4) => ({ id, v, what, lo, hi });
 // the toms' and congas' parts, by drum (schematic p.10: SW8 LT/LC, SW9 MT/MC, SW10 HT/HC)
 const tom = (d, conga) => {
   const D = {
@@ -34,12 +36,12 @@ const tom = (d, conga) => {
 
 export const PARTS = {
   bd: [
-    T('C41', 0.015e-6, 'bridged-T capacitor: pitch'),
-    T('C42', 0.015e-6, 'bridged-T capacitor: pitch'),
-    T('R166', 6.8e3, 'bridged-T resistor: pitch and ring'),
-    T('R170', 470e3, 'feedback that sustains the ring (lower = longer, then it oscillates)'),
+    // (C41 and C42 together: alone, either tips the bridged-T into oscillating within 10-15%)
+    T('C41+C42', 0.015e-6, 'bridged-T capacitors, both: pitch (lower value = higher)', 0.5, 2),
+    T('R166', 6.8e3, 'bridged-T resistor: pitch and ring', 0.5, 2),
+    T('R170', 470e3, 'feedback that sustains the ring (lower = longer; just below stock it rings on)', 0.97, 3),
     T('C40', 0.015e-6, 'trigger into IC12: the click'),
-    T('C38', 0.1e-6, 'Q42 one-shot: how long the higher-pitched start lasts'),
+    T('C38', 0.1e-6, 'Q42 one-shot: how long the higher-pitched start lasts', 0.5, 2),
     T('C45', 0.1e-6, 'tone filter capacitor (with TONE)'),
   ],
   sd: [
@@ -128,5 +130,6 @@ export function eng(x) {
 // a part as a knob: id and name are its designator, 0.5 is the schematic's value
 export const partParams = (id) => (PARTS[id] ?? []).map((p) => ({
   id: p.id, name: p.id, def: 0.5, part: true, what: p.what, v0: p.v,
+  lo: (Math.log(p.lo) / Math.log(4) + 1) / 2, hi: (Math.log(p.hi) / Math.log(4) + 1) / 2, // (as knob values)
   fmt: (x) => eng(p.v * partMul(x)) + (p.id[0] === 'C' ? 'F' : 'Ω'),
 }));

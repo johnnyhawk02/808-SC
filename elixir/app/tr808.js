@@ -242,8 +242,11 @@ function t8Card(id, into) {
     box.after(pb);
     const pset = pb.querySelector('.m-808-pset');
     for (const p of parts) {
-      mFader(pset, p.name, { knob: true, min: 0, max: 100, get: () => Math.round(t8.values[id][p.id] * 100), show: (v) => p.fmt(v / 100), dflt: 50,
-        set: (v) => { t8SetKnob(id, p.id, v / 100); t8Draw(); mDrawAll(); } });
+      // (the dial's 0..100 covers the part's own range, lo..hi; 50 is the schematic's value)
+      const toV = (d) => (d <= 50 ? 0.5 - (0.5 - p.lo) * (50 - d) / 50 : 0.5 + (p.hi - 0.5) * (d - 50) / 50);
+      const toD = (v) => Math.round(v <= 0.5 ? 50 - 50 * (0.5 - v) / (0.5 - p.lo || 1) : 50 + 50 * (v - 0.5) / (p.hi - 0.5 || 1));
+      mFader(pset, p.name, { knob: true, min: 0, max: 100, get: () => Math.max(0, Math.min(100, toD(t8.values[id][p.id]))), show: (d) => p.fmt(toV(d)), dflt: 50,
+        set: (d) => { t8SetKnob(id, p.id, Math.round(toV(d) * 1e4) / 1e4); t8Draw(); mDrawAll(); } });
       pset.lastElementChild.title = `${p.name}: ${p.what}`;
     }
   }
@@ -261,7 +264,10 @@ function t8Random(id) {
   const vals = { ...t8.values[id] };
   for (const p of T8_PARAMS[id]) {
     if (T8_KEEP.includes(p.id) || T8_LIVE.includes(p.id)) continue;
-    vals[p.id] = Math.round(100 * (p.part ? Math.max(0.15, Math.min(0.85, 0.5 + 0.15 * g())) : 0.15 + 0.7 * Math.random())) / 100;
+    // (a part: its spread scaled to its own range, so a narrow one moves a little)
+    const z = Math.max(-1, Math.min(1, g() / 2));
+    vals[p.id] = p.part ? Math.round(1e4 * (0.5 + 0.6 * z * (z < 0 ? 0.5 - p.lo : p.hi - 0.5))) / 1e4
+      : Math.round(100 * (0.15 + 0.7 * Math.random())) / 100;
   }
   t8UseKnobs(id, vals).then(() => { mDrawAll(); t8Draw(); });
 }
