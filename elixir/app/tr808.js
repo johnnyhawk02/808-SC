@@ -216,6 +216,8 @@ function t8Card(id, into) {
   const card = document.createElement('div');
   card.className = 'm-808-v';
   card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button>`
+    + '<span class="m-808-acts"><button class="m-808-rnd" type="button" title="New values for this sound\'s parts and its tone / decay / tuning knobs (level, accent and drive stay)">random</button>'
+    + '<button class="m-808-fac" type="button" title="Back to a stock 808: every part at its schematic value, every knob at its default (level stays)">factory</button></span>'
     + '</div>' // (no engine keys: every sound plays the circuit since 0.16.0)
     + '<div class="m-808-set"></div>'
     + '<span class="m-808-status"></span>'
@@ -224,6 +226,8 @@ function t8Card(id, into) {
   card.querySelector('.m-808-vname').addEventListener('click', () => t8Audition(id));
   card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => t8Engine(id, b.dataset.m, Number(b.dataset.d) || 0)));
   card.querySelector('.m-808-revert').addEventListener('click', () => t8Revert(id));
+  card.querySelector('.m-808-rnd').addEventListener('click', () => t8Random(id));
+  card.querySelector('.m-808-fac').addEventListener('click', () => t8Factory(id));
   const box = card.querySelector('.m-808-set');
   for (const p of T8_PARAMS[id]) {
     if (p.part) continue;
@@ -248,6 +252,20 @@ function t8Card(id, into) {
 }
 for (const id of T8_ORDER) t8Card(id, $('m-808-all'));
 
+// random: the parts scattered around their schematic values (mostly within x2/3 .. x1.5, never past x1/2.6 .. x2.6)
+// and the 808's own sound knobs anywhere in their middle; level, accent and drive stay. factory: everything back to
+// stock but the level. Both go through t8UseKnobs, so the sound gets hits made for its new settings.
+const T8_KEEP = ['level', 'accent', 'drive'];
+function t8Random(id) {
+  const g = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.sqrt(0.5); }; // ~N(0, 1)
+  const vals = { ...t8.values[id] };
+  for (const p of T8_PARAMS[id]) {
+    if (T8_KEEP.includes(p.id) || T8_LIVE.includes(p.id)) continue;
+    vals[p.id] = Math.round(100 * (p.part ? Math.max(0.15, Math.min(0.85, 0.5 + 0.15 * g())) : 0.15 + 0.7 * Math.random())) / 100;
+  }
+  t8UseKnobs(id, vals).then(() => { mDrawAll(); t8Draw(); });
+}
+function t8Factory(id) { t8UseKnobs(id, { level: t8.values[id].level }).then(() => { mDrawAll(); t8Draw(); }); }
 const t8KnobText = (id, knobs) => T8_PARAMS[id].filter((p) => knobs?.[p.id] !== undefined).map((p) => `${p.name.toLowerCase()} ${Math.round(knobs[p.id] * 100)}`).join(' · ');
 function t8Draw() {
   document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.setAttribute('aria-pressed', T8_IDS.every((id) => t8Eng(id) === b.dataset.all)));

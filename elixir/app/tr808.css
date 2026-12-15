@@ -558,3 +558,8 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 .m .m-808-pset { --knob: 34px; }
 #m.m .m-808-pset .m-vf.m-knob .m-flab, #m.m .m-808-pset .m-vf.m-knob output { font-size: 10px !important; }
 .m-808-all .m-808-parts { display: none; }
+/* (random / factory on the card's head, at the right) */
+.m-808-acts { display: flex; gap: 6px; margin-left: auto; }
+.m .m-808-acts button { min-height: 24px; padding: 0 10px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; }
+.m .m-808-acts button:active { background: var(--ink); color: var(--bg, #fff); }
+.m-808-all .m-808-acts { display: none; }

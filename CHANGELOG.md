@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.29.0
+
+- **random and factory on every sound.** Two buttons on each sound's card. **random** gives its parts new values scattered around the schematic's (mostly between two thirds and one and a half times the printed value) and moves its tone, decay, snappy or tuning knob; level, accent and drive stay. **factory** puts the sound back to a stock 808: every part at its schematic value and every knob at its default, keeping the level. Either way the sound gets new cached hits.
+
 ## 0.28.0
 
 - **Parts on every sound.** Each sound's card now has a **parts** section under its knobs: the components on Roland's schematic that shape that sound, by their designators (C144, R170, C76...), each showing the value in use. Turn one to change that part from a quarter of its printed value to four times it; the centre is the schematic's value, and double-click puts it back. Hover a part for what it does (for example C144: time between the claps; R170: the bass drum's ring). Parts are saved with the sound and cached like any knob. Bass drum 7 parts, snare 9, toms 8, congas 6, rim shot 7, claves 5, clap 8, maracas 4, cowbell 6, cymbal 7, open hat 5, closed hat 4.
