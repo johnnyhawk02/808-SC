@@ -70,8 +70,16 @@ function mDrawPresets() {
   kitList.filter((k) => k.builtin && !mFavs.has(k.name)).forEach(row);
 }
 $('m-psave').addEventListener('click', () => {
+  // the name typed in the box beside save (a name already used gets a number), or a made-up one when it's empty
+  const want = $('m-pname').value.trim().slice(0, 24);
   $('kit-save').click();
   const k = kitList[kitList.length - 1];
+  if (want) {
+    let name = want;
+    for (let n = 2; kitList.some((o) => o !== k && o.name === name); n++) name = `${want} ${n}`;
+    k.name = name; storePresets(); fillKits(); $('kit').value = kitList.length - 1;
+    $('m-pname').value = '';
+  }
   $('m-pnote').textContent = `Saved as ${k.name}.`;
   mDrawPresets();
 });
@@ -117,6 +125,7 @@ async function mImport(files) {
   mDrawPresets();
 }
 $('m-pimport').addEventListener('change', async (e) => { await mImport([...e.target.files]); e.target.value = ''; });
+$('m-pname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('m-psave').click(); $('m-pname').blur(); } });
 $('m-psearch').addEventListener('input', () => { mDrawPresets(); $('m-plist').scrollTop = 0; });
 $('m-psearch').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { const b = $('m-plist').querySelector('.m-pload'); if (b) b.click(); }
@@ -140,3 +149,5 @@ function mClearAll() {
   return mine.length;
 }
 
+// (the phone's one page shows the list from the start)
+if (mOnePage) mDrawPresets();

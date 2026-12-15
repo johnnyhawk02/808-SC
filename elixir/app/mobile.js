@@ -36,7 +36,14 @@ const mPages = $('m-pages');
 let mCur = 'play', mSettle = 0;
 // (on a laptop screen perform is always open on the left, and the buttons choose the page on the right)
 const mWide = matchMedia('(min-width: 1000px)');
+// (a phone or tablet, html.fit: one page, the grid with the presets beside it, no tabs; so every page asked for is the grid)
+const mOnePage = document.documentElement.classList.contains('fit');
 function mTab(t) {
+  if (mOnePage) {
+    $('m').dataset.page = 'grid';
+    if (t === 'presets' && typeof mDrawPresets === 'function') mDrawPresets();
+    return;
+  }
   if (mWide.matches) {
     if (t === 'play') return;
     $('m').dataset.page = t;
@@ -69,7 +76,7 @@ function mSettled() {
 mPages.addEventListener('scroll', () => { clearTimeout(mSettle); mSettle = setTimeout(mSettled, 150); }, { passive: true });
 mPages.addEventListener('scrollend', mSettled);
 document.querySelectorAll('[data-m-tab]').forEach((b) => b.addEventListener('click', () => mTab(b.dataset.mTab)));
-if (mWide.matches) mTab('grid');
+if (mWide.matches || mOnePage) mTab('grid');
 
 // ---- transport ----
 const mPlay = $('m-play'), mRec = $('m-rec');

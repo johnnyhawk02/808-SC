@@ -531,3 +531,20 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 /* the perf page's mute columns: a level meter (no fader) over each mute */
 .m .m-mute-col .m-mute-ro .m-vtrack { border: none; background: none; cursor: default; }
 .m .m-mute-col .m-mute-ro .m-mute-meter { left: calc(50% - 3.5px); }
+
+/* ---- phones and tablets (html.fit): one page, no tabs. The grid on the left (no sound controls beside it) and the
+   presets on the right: a name and save new, save over, the tempo box, search and the list (no import or export) ---- */
+.fit .m { grid-template-columns: minmax(0, 1fr) 400px; }
+.fit .m > .m-tabs, .fit .m .m-g8-side, .fit .m .m-pio, .fit .m .m-foot { display: none !important; }
+.fit .m .m-panel[data-m-panel="grid"] { display: grid; grid-area: 2 / 1 / 5 / 2; margin: 6px 6px 0 4px; border-top: 1px solid var(--ink) !important; border-radius: 10px; }
+.fit .m .m-panel[data-m-panel="presets"] { display: grid; grid-area: 2 / 2 / 5 / 3; margin: 6px 4px 0 6px; border-top: 1px solid var(--ink) !important; border-radius: 10px; }
+.fit .m .m-panel:not([data-m-panel="grid"]):not([data-m-panel="presets"]):not([data-m-panel="play"]) { display: none !important; }
+.fit .m .m-g8-card { grid-template-columns: minmax(0, 1fr); }
+.fit .m .m-g8-foot { flex-wrap: wrap; row-gap: 6px; }
+.fit .m .m-g8-key { display: none; }
+.fit .m .m-presets-card { padding: 0 2px; }
+.fit .m .m-psaves { grid-template-columns: 1fr 1fr; }
+.fit .m .m-pname { grid-column: 1 / -1; min-height: 44px; }
+.fit .m .m-psaves .m-btn { min-height: 46px; }
+.fit .m .m-pload { min-height: 42px; }
+.fit .m .m-pfav, .fit .m .m-pdel { min-height: 42px; }

@@ -322,7 +322,7 @@ body { padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-i
 [data-m-panel="comp"], [data-m-panel="presets"] { grid-template-columns: minmax(0, 1fr); }
 .m-presets-card { display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; gap: 6px; min-height: 0; padding: 8px 2px; }
 /* save new, and save over the loaded preset */
-.m-psaves { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.m-psaves { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr; gap: 8px; }
 .m-psaves .m-btn { min-height: 56px; font-size: var(--fs-xs) !important; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a passing note under them, taking no room while empty */
 .m-note { margin: 0; min-height: 1.2em; font-size: var(--fs-s); color: var(--muted); }
@@ -484,6 +484,10 @@ body { padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-i
 /* ---- mute and solo (laptop only) ---- */
 .m-mutes { display: none; }
 /* ---- the presets search, and a presets file dropped anywhere on the page ---- */
+.m .m-pname { min-width: 0; min-height: 38px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink);
+  font: inherit; font-size: var(--fs-s); text-transform: uppercase; letter-spacing: .06em; }
+.m .m-pname::placeholder { color: var(--muted); }
+.m .m-pname:focus { outline: 1px solid var(--ink); outline-offset: 2px; }
 .m .m-psearch { min-height: 38px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink);
   font: inherit; font-size: var(--fs-s); text-transform: uppercase; letter-spacing: .06em; }
 .m .m-psearch::placeholder { color: var(--muted); }

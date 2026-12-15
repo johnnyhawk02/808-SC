@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.22.0
+
+- **The phone is one page: the grid and the presets.** On a phone or tablet the tabs are gone. The grid sequencer fills the left (patterns, bars, shift and the generator button as before) and the presets sit on the right: save new, save over, the tempo box, search and the list. The fx, mixer and sound-control pages aren't on the phone any more (the laptop layout is unchanged).
+- **Name a preset when you save it.** A name box sits beside save new (on the laptop too): type a name and press save new or enter. Left empty, it makes up a name as before; a name already used gets a number.
+
 ## 0.21.0
 
 - **Lower CPU while not editing.** Picking a sound no longer switches it to the live circuit; it stays on its cached hits until you turn one of its knobs. Two seconds after the last knob move it is cached at the new settings and drops back to the cached hits, so an idle kit runs at a few percent instead of 10 to 20%. If a knob moves while a cache is rendering, it renders again rather than playing the old hits.
