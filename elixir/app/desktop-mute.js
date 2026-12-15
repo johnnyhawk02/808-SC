@@ -1,6 +1,6 @@
 // ---- mutes (laptop), beside the knobs: a column a drum (drum 1, 2, 3, snare, cymbal, hihat: the hat's closed and open
-// together), each a level meter over its mute button (keys z x c v b n), then its echo send and reverb send as number
-// boxes, each with its own mute (keys a s d f g h and q w e r t y). A muted send sends nothing, its amount kept. They work on the notes, not the sound: a muted
+// together), each a level meter over its mute button (keys z x c v b n), then its reverb send as a number
+// box with its own mute (keys q w e r t y; no echo since 0.17.0). A muted send sends nothing, its amount kept. They work on the notes, not the sound: a muted
 // drum's steps aren't sent to the player, so it stops being hit while anything already sounding (a decay, an echo) rings
 // on. Like density, they change what's sent, not the pattern; presets keep them (song.mute) ----
 let mMute = new Array(6).fill(false);
@@ -16,7 +16,7 @@ send = function (m) {
 };
 // the sends' mutes: the mixer's amounts stay as they are; what goes to the player is 0 while muted
 const mSendMute = { fx: new Array(6).fill(false), ring: new Array(6).fill(false) };
-const SEND_KEYS = { fx: ['a', 's', 'd', 'f', 'g', 'h'], ring: ['q', 'w', 'e', 'r', 't', 'y'] };
+const SEND_KEYS = { fx: [], ring: ['q', 'w', 'e', 'r', 't', 'y'] };
 send = ((inner) => function (m) {
   if (m && m.type === 'mix' && (mSendMute.fx.some(Boolean) || mSendMute.ring.some(Boolean))) {
     m = { ...m, fx: m.fx.map((v, n) => (mSendMute.fx[n] ? 0 : v)), sendR: m.sendR.map((v, n) => (mSendMute.ring[n] ? 0 : v)) };
@@ -27,10 +27,10 @@ function mSendToggle(k, n) { mSendMute[k][n] = !mSendMute[k][n]; mMuteDraw(); se
 const MUTE_N = ['dr1', 'dr2', 'dr3', 'sn', 'cy', 'hh'], MUTE_KEYS = ['z', 'x', 'c', 'v', 'b', 'n'];
 const mMuteCols = MUTE_N.map((n, d) => {
   const col = document.createElement('div'); col.className = 'm-mute-col';
-  // top to bottom: the reverb send, the echo send (each a number box with its mute), the drum's level fader with its
+  // top to bottom: the reverb send (a number box with its mute), the drum's level fader with its
   // level meter beside it, its mute, its key
   const sends = {};
-  for (const k of ['ring', 'fx']) {
+  for (const k of ['ring']) {
     mFader(col, `${n} ${k === 'fx' ? 'echo' : 'verb'}`, { min: 0, max: 100, get: () => mix[k][d], dflt: 0, num: true,
       show: String, set: (v) => { mix[k][d] = v; if (k === 'fx') fxButtons[d](); sendMix(); setDirty(true); } });
     const box = col.lastElementChild, sm = document.createElement('button');
@@ -56,7 +56,7 @@ function mMuteToggle(d) { mMute[d] = !mMute[d]; mMuteDraw(); sendSeq(); setDirty
 function mMuteDraw() {
   mMuteCols.forEach(({ col, b, sends }, d) => {
     b.setAttribute('aria-pressed', mMute[d]); b.setAttribute('aria-label', `mute ${XN[d]}`); col.classList.toggle('quiet', mMute[d]);
-    for (const k of ['fx', 'ring']) {
+    for (const k of ['ring']) {
       const on = mSendMute[k][d]; sends[k].sm.setAttribute('aria-pressed', on); sends[k].box.classList.toggle('muted', on);
       sends[k].sm.setAttribute('aria-label', `mute ${XN[d]} ${k === 'fx' ? 'echo' : 'reverb'} send`);
     }

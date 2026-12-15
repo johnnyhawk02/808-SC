@@ -2,7 +2,7 @@
 // hidden desktop panels' own keys (space and 1..7 sound a drum, r randomises) never fire; typing in a box, and keys
 // with cmd, ctrl or alt, are left alone ----
 // (1..8 the grid's eight patterns; enter records, l records a loop even where rec is set to free; the
-// letter rows are the mutes: z..n the drums, a..h their echo sends, q..y their reverb sends)
+// letter rows are the mutes: z..n the drums, q..y their reverb sends)
 // (Elixir 808: 1..8 pick the grid's patterns, so the randomisers have no keys)
 const KEYS = { ' ': 'm-play', Enter: 'm-rec', l: 'm-loop', u: 'm-undo' };
 // (the open pop-up, if any: Escape presses its done button; on the laptop the step sequencer is a strip under the knobs,

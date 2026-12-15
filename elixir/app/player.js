@@ -8,8 +8,6 @@ function barOk(b, bar) {
   if (b > 0) return bar % b === b - 1;
   return bar % -b !== -b - 1;
 }
-// the tempo-synced delay: 1/128 of a bar at 0, a whole bar at 1, evenly in octaves between
-const delaySamples = (pos, bpm) => 240 / bpm * Math.pow(2, -7 * (1 - pos)) * LXR.REAL_FS;
 const VERB_MAKEUP = 1;
 // ---- the reverb: convolution with an impulse response (a recorded room, hall or reverb unit) ----
 // radix-2 complex FFT in place (inv: the inverse, unscaled); twiddles and bit reversal kept a size
@@ -247,17 +245,14 @@ class Player {
     this.spF = Array.from({ length: 8 }, (_, k) => Math.tan(Math.PI * 60 * Math.pow(2, k * 1.1) / LXR.REAL_FS));
     this.spS = new Float64Array(48); this.spEnv = new Float32Array(8); this.spG = new Float32Array(8).fill(1);
     this.spL = new Float32Array(64); this.spR = new Float32Array(64); this.spKey = new Float32Array(64); this.spOn = false;
-    // delay: tempo-synced time, 0 = 1/128 .. 1 = one bar, and run as a send effect (all wet,
-    // the voices keep their dry path); not in the firmware
-    this.delayPos = 1 + Math.log2(3 / 16) / 7;
-    this.echoSync = true; this.echoFree = 0.25; this.echoFine = 0;
-    // two more of the firmware's FX: the reverb (written for it but never switched on) as the second send bus (wet only, the
-    // voices keep their dry path; the engine's own FX bus is the echo), and in Elixir Mobile the distortion as an insert
+    // (the echo, the engine's own FX bus, was taken out in 0.17.0: the reverb is the only send.)
+    // Two more of the firmware's FX: the reverb (written for it but never switched on) as the send bus (wet only, the
+    // voices keep their dry path), and in Elixir Mobile the distortion as an insert
     // on the whole mix, before the compressor. (Send 2 was the ring mod; its sends, sendR, now feed the reverb)
     this.dist = new LXR.FxBus(); this.dist.fxType = LXR.FX_DISTORTION; this.dist.forceWet = true;
     this.verb = new IrVerb(LXR.REAL_FS); this.verbIn = new Float32Array(64);
     this.fxRng = new LXR.Rng(0x2545f491);
-    this.sendD = new Float32Array(6); this.sendR = new Float32Array(6); this.echoWidth = 1;
+    this.sendD = new Float32Array(6); this.sendR = new Float32Array(6);
     this.distMix = 0; this.distAt = 0;
     this.busIn = new Float32Array(128); this.busOut = new Int16Array(128);
     this.duckEnv = 0; this.duckAt = 1; this.compEnv = 0; this.gr = 0; this.duckMin = 1;
@@ -266,9 +261,9 @@ class Player {
     this.events = [];
     // the TR-808 voices (app/tr808.js): a track set to one plays it instead of its LXR voice
     this.k808 = null; this.t808 = new Array(7).fill(null); this.want808 = {}; this.b808 = {}; this.lanes = null; this.lanePages = 1;
-    // each 808 sound's own mix (the mix page, app/tr808-mix.js): level, pan, echo and reverb sends; its dry signal this
+    // each 808 sound's own mix (the mix page, app/tr808-mix.js): level, pan and reverb send; its dry signal this
     // block (int16 scale, at its level) and peak
-    this.vmix = {}; this.vbuf = {}; this.vpk = {}; this.fxExtra = new Float32Array(128);
+    this.vmix = {}; this.vbuf = {}; this.vpk = {};
     this.vlv = {}; // (and each sound's own meter peak, for the grid's level fader)
     this._render(this.A); this._render(this.B);
   }
@@ -281,7 +276,7 @@ class Player {
     else if (m.type === 'rushSet') Object.assign(this.rs, m.set);
     else if (m.type === 'mute') m.muted.forEach((v, n) => { this.muted[n] = v ? 1 : 0; });
     else if (m.type === 'xmod') return; // (Elixir 808: no crossfeed)
-    else if (m.type === 'delay') this.delayPos = m.pos;
+    else if (m.type === 'delay') return; // (no echo since 0.17.0)
     else if (m.type === 'verbIr') this.verb.load(m.h);
     else if (m.type === 'atBar') { if (this.playing) this.atBar.push(m.m); else this.msg(m.m); }
     else if (m.type === 'mix') {
@@ -291,10 +286,7 @@ class Player {
         m.dist.p.forEach((v, i) => this.dist.setParameter(i, v / 127));
         this.distMix = (m.dist.mix || 0) / 100;
         if (m.verb) this.verb.set(m.verb);
-        this.sendD.set(m.sendD); this.sendR.set(m.sendR); this.echoWidth = m.echo.pct / 100;
-        // the echo's time: tempo-synced (the position, as before) or free (milliseconds, 1..2000, linear in the TIME knob); fine
-        // tunes either by up to 1% (-100..100 hundredths of a percent)
-        this.echoSync = m.echo.sync !== false; this.echoFree = m.echo.free ?? 0.25; this.echoFine = m.echo.fine || 0;
+        this.sendD.set(m.sendD); this.sendR.set(m.sendR);
       } this.fxAmt.set(m.fx); }
     else if (m.type === 'rec') {
       // recorder: free starts now; a loop waits for the first step of a bar and stops after its bars
@@ -434,7 +426,7 @@ class Player {
       this.k808 = new TR808.Kit(LXR.REAL_FS); this.k808.setAllModels('cached'); this.k808.master = 1;
       for (const [id] of TR808.VOICES) {
         this.b808[id] = new Float32Array(64); this.vbuf[id] = new Float32Array(64); this.vpk[id] = 0;
-        this.vmix[id] ??= { vol: 1, pl: Math.sqrt(64 / 127), pr: Math.sqrt(63 / 127), echo: 0, verb: 0 };
+        this.vmix[id] ??= { vol: 1, pl: Math.sqrt(64 / 127), pr: Math.sqrt(63 / 127), verb: 0 };
       }
       this.k808.split = this.b808; this.mix808 = new Float32Array(64);
     }
@@ -445,7 +437,7 @@ class Player {
     // a tap on a voice's name on the 808 page: play it now
     else if (m.type === 'hit808') { const t = this.t808.includes(m.id) ? this.t808.indexOf(m.id) : BUS808[m.id] ?? 3; this.hit(t, 127, m.acc, m.id); this.gainTo[Math.min(t, 5)] = 1; }
     else if (m.type === 'set808') K.set(m.id, m.param, m.value);
-    else if (m.type === 'vmix808') this.vmix[m.id] = { vol: m.vol / 127, pl: Math.sqrt((127 - m.pan) / 127), pr: Math.sqrt(m.pan / 127), echo: m.echo / 100, verb: m.verb / 100 };
+    else if (m.type === 'vmix808') this.vmix[m.id] = { vol: m.vol / 127, pl: Math.sqrt((127 - m.pan) / 127), pr: Math.sqrt(m.pan / 127), verb: m.verb / 100 };
     else if (m.type === 'model808') { this.want808[m.id] = m.model; K.setModel(m.id, m.model); }
     else if (m.type === 'scdesign808') K.setScDesign(m.id, m.design); // (the snare's synthetic design, 1 or 2)
     else if (m.type === 'cache808') { K.loadCache(m.id, m.info, new Int16Array(m.pcm)); K.setModel(m.id, this.want808[m.id] || 'cached'); }
@@ -561,10 +553,6 @@ class Player {
     L.fill(0); R.fill(0);
     // sidechain: follow drum 1's level (instant attack, set release) and turn the rest down
     const M = this.master, k = out[0];
-    const isDelay = e.fx.fxType === LXR.FX_DELAY;
-    e.fx.forceWet = isDelay;
-    const eTime = this.echoSync ? delaySamples(this.delayPos, this.bpm) : (1 + 1999 * this.echoFree) / 1000 * LXR.REAL_FS;
-    e.fx.setDelaySync(isDelay ? eTime * (1 + this.echoFine / 10000) : null);
     let pk = 0;
     if (this.k808) pk = this.vpk.bd * this.gainTo[this.track808('bd')]; // (the kick keys it)
     else for (let i = 0; i < 64; i++) pk = Math.max(pk, Math.abs(k[i]));
@@ -580,30 +568,25 @@ class Player {
       // accent gain, ramped over the block, and the duck on every voice but drum 1
       const d0 = n ? duck0 : 1, d1 = n ? duck1 : 1;
       const g0 = this.gain[n] * d0, g1 = this.gainTo[n] * d1, dg = (g1 - g0) / 64;
-      // every voice reaches the outputs; one routed to the echo bus also feeds it at its send
-      const fa = e.audioRouting[n] === LXR.MIXER_ROUTING_FX_BUS ? this.fxAmt[n] : 0;
+      // every voice reaches the outputs (no echo since 0.17.0: the firmware's FX bus isn't run)
       const pl = pans[n].triggeredPanL / 32768, pr = pans[n].triggeredPanR / 32768;
       const o = out[n];
       let lv = 0;
       const OL = n ? XL : L, OR = n ? XR : R;
       for (let i = 0; i < 64; i++) { const v = o[i] * (g0 + dg * i); OL[i] += v * pl; OR[i] += v * pr; const a = v < 0 ? -v : v; if (a > lv) lv = a; }
       lv *= Math.max(pl, pr); if (lv > this.lvl[n]) this.lvl[n] = lv;
-      this.fxGain[n] = g1 * fa;
       this.gain[n] = this.gainTo[n];
     }
-    // the 808 sounds: each at its pan into the mix (the kick with drum 1, the rest ducked) and its echo send
-    const fe = this.k808 ? this.fxExtra : null;
-    if (fe) {
-      fe.fill(0);
+    // the 808 sounds: each at its pan into the mix (the kick with drum 1, the rest ducked)
+    if (this.k808) {
       for (const id in this.vbuf) {
         if (!this.vpk[id]) continue;
         const b = this.vbuf[id], M8 = this.vmix[id], t = this.track808(id), c = Math.min(t, 5), kick = id === 'bd';
         const a0 = this.gainTo[c] * (kick ? 1 : duck0), a1 = this.gainTo[c] * (kick ? 1 : duck1), da = (a1 - a0) / 64;
-        const OL = kick ? L : XL, OR = kick ? R : XR, pl = M8.pl / 32768, pr = M8.pr / 32768, el = M8.pl * M8.echo, er = M8.pr * M8.echo;
+        const OL = kick ? L : XL, OR = kick ? R : XR, pl = M8.pl / 32768, pr = M8.pr / 32768;
         let lv = 0;
         for (let i = 0; i < 64; i++) {
           const v = b[i] * (a0 + da * i); OL[i] += v * pl; OR[i] += v * pr;
-          if (el + er) { fe[2 * i] += v * el; fe[2 * i + 1] += v * er; }
           const a = v < 0 ? -v : v; if (a > lv) lv = a;
         }
         lv *= Math.max(pl, pr); if (lv > this.lvl[c]) this.lvl[c] = lv;
@@ -623,9 +606,7 @@ class Player {
       if (on || this.lvlOn) this.events.push({ type: 'lvl', l: Array.from(this.lvl), v: { ...this.vlv } });
       this.lvlOn = on; this.lvl.fill(0); for (const id in this.vlv) this.vlv[id] = 0;
     }
-    // the firmware's FX bus (distortion, ring mod, compressor or delay), sample-exact
-    const fx = e.renderFx(this.fxGain, this.echoWidth, fe);
-    // with duck fx on, the three FX returns are ducked too (all of them, drum 1's sends included), ramped over the block
+    // with duck fx on, the reverb's return is ducked too (all of them, drum 1's sends included), ramped over the block
     const fd0 = M.duckFx ? duck0 : 1, fdd = M.duckFx ? (duck1 - duck0) / 64 : 0;
     // the reverb's bus: each voice panned in at its send
     for (const [bus, sends, mk] of [[this.verb, this.sendR, VERB_MAKEUP]]) {
@@ -650,7 +631,6 @@ class Player {
       if (any) for (let i = 0; i < 64; i++) vi[i] = (bi[2 * i] + bi[2 * i + 1]) / 65536; else vi.fill(0);
       bus.bpm = this.bpm; bus.process(vi, L, R, mk * fd0, mk * (fd0 + fdd * 64));
     }
-    for (let i = 0; i < 64; i++) { const g = (fd0 + fdd * i) / 32768; L[i] += fx[2 * i] * g; R[i] += fx[2 * i + 1] * g; }
     // the distortion, a master insert (not in the firmware's routing): the whole mix through the firmware's distortion,
     // blended in at its mix amount, ramped across the block, before the high-pass and the compressor; at 0 it's bypassed
     if (this.distMix || this.distAt) {

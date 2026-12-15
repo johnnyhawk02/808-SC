@@ -7,7 +7,7 @@ try { localStorage.removeItem('elixir808-perfmap'); localStorage.removeItem('eli
 // the defaults, four a row: the perform controls and energy, then the best of the beat page
 // (Elixir 808: no LXR sound macros, so the beat page and the two sends fill their places)
 const SLOT0 = [['perf', 'perf', 'tempo'], ['perf', 'perf', 'sidechain'], ['beat', 'beat', 'energy'], ['beat', 'beat', 'velocity'],
-  ['beat', 'beat', 'groove'], ['beat', 'beat', 'accent'], ['fx', 'echo', 'send'], ['fx', 'reverb', 'send'],
+  ['beat', 'beat', 'groove'], ['beat', 'beat', 'accent'], ['fx', 'reverb', 'send'], ['fx', 'reverb', 'length'],
   ['beat', 'beat', 'genre'], ['beat', 'beat', 'beat'], ['beat', 'beat', 'fills'], ['beat', 'beat', 'depth']];
 let mSlots = (() => { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY)); return Array.isArray(v) && v.length >= 7 ? v : null; } catch (e) { return null; } })() || SLOT0.map((x) => x.slice());
 while (mSlots.length < SLOT0.length) mSlots.push(SLOT0[mSlots.length].slice());
@@ -20,7 +20,7 @@ function mSlot(i) {
   const A = slotAxis(mSlots[i]) || slotAxis(SLOT0[i]), fd = A.fd;
   // a page's fader keeps its own steps, readout and reset; a drum's parameter is whole steps 0..its top
   // (its full name: a drum's setting starts with the drum, dr1 decay; a label that only makes sense on its own page takes
-  // its group's name, echo send, dist mix; the perf and beat faders are the whole kit's, so they keep their own)
+  // its group's name, reverb send, dist mix; the perf and beat faders are the whole kit's, so they keep their own)
   const [pl, g] = mSlots[i], dr = XN.indexOf(pl), grp = { distortion: 'dist', compressor: 'comp', sidechain: 'side' }[g] || g.split(' ')[0];
   const label = dr >= 0 ? `${['dr1', 'dr2', 'dr3', 'sn', 'cy', 'hh'][dr]} ${A.label}` : ['fx', 'mix', 'master'].includes(pl) && !A.label.includes(' ') ? `${grp} ${A.label}` : A.label;
   const draw = mFader(box, label, fd ? { min: fd.min, max: () => fd.hiOf(), step: fd.step, get: fd.get, set: (v) => { fd.put(v); mDrawAll(); }, show: fd.show, dflt: fd.dflt, knob: true }

@@ -1,8 +1,8 @@
-// ---- the mix page: a strip for each of the sixteen 808 sounds: echo send, reverb send, pan and level ----
+// ---- the mix page: a strip for each of the sixteen 808 sounds: reverb send, pan and level (no echo since 0.17.0) ----
 // Each sound mixes on its own (app/player.js: vmix808), so these replace the six channels' strips (hidden). Kept in
 // this browser. Pan 0..127 (63 the middle), as the channels' was; level 0..127 (127 is as loud as before).
 const T8M_KEY = 'elixir808-vmix';
-const T8M_0 = { echo: 0, verb: 0, pan: 63, vol: 127 };
+const T8M_0 = { verb: 0, pan: 63, vol: 127 };
 const t8m = Object.fromEntries(T8_ORDER.map((id) => [id, { ...T8M_0 }]));
 try {
   const s = JSON.parse(localStorage.getItem(T8M_KEY));
@@ -23,7 +23,6 @@ T8_ORDER.forEach(t8mSend);
     strip.append(name); t8mNames[id] = name; // (it lights as the sound hits, as on the grid: g8Flash)
     const knob = (label, k, min, max, show) => mFader(strip, label, { knob: true, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
       set: (v) => { t8m[id][k] = v; t8mSave(); t8mSend(id); mDrawAll(); } });
-    knob('echo', 'echo', 0, 100, (v) => (v ? String(v) : 'off'));
     knob('verb', 'verb', 0, 100, (v) => (v ? String(v) : 'off'));
     knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`));
     mFader(strip, 'level', { knob: false, min: 0, max: 127, get: () => t8m[id].vol, show: String, dflt: 127,
@@ -31,7 +30,7 @@ T8_ORDER.forEach(t8mSend);
     box.append(strip);
   }
 }
-// the same, beside each sound's controls on the grid page: its echo and reverb sends and pan, over a tall level fader
+// the same, beside each sound's controls on the grid page: its reverb send and pan, over a tall level fader
 // with its meter in it (the sound's own peak after its level and pan, from the audio thread's 'lvl' events)
 const g8Meters = {};
 for (const id of T8_ORDER) {
@@ -40,7 +39,6 @@ for (const id of T8_ORDER) {
   const strip = document.createElement('div'); strip.className = 'm-g8-strip';
   const knob = (label, k, min, max, show) => mFader(strip, label, { knob: true, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
     set: (v) => { t8m[id][k] = v; t8mSave(); t8mSend(id); mDrawAll(); } });
-  knob('echo', 'echo', 0, 100, (v) => (v ? String(v) : 'off'));
   knob('verb', 'verb', 0, 100, (v) => (v ? String(v) : 'off'));
   knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`));
   mFader(strip, 'level', { knob: false, min: 0, max: 127, get: () => t8m[id].vol, show: String, dflt: 127,

@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.17.0
+
+- **No more echo.** The echo send is gone everywhere: the echo row on fx · master, the echo knob on every mix strip and beside each sound on the grid, and the echo bits of random fx. The engine no longer runs the echo at all, so a little less CPU. Presets that had echo on play without it.
+- **Five more reverbs to pick from** in the reverb's list: **hall**, **room**, **chamber**, **spring** and **reverse** (a swell after each hit), made in the app alongside the plate and gated 80s. The list now shows them first, then the ten recorded spaces. They are short impulse responses, so they cost no more CPU than the plate.
+- The phone's perf page slot that was echo send is now reverb length; its x/y pad 2 is reverb send across, reverb length up.
+
 ## 0.16.1
 
 - **About 40% less CPU while playing, same sound.** The engine no longer synthesises the six drum voices of the original LXR engine, which it had been computing every block and then discarding (808 SC plays its 808 sounds in their place). The output is identical sample for sample; the LFOs still move the effects as before.

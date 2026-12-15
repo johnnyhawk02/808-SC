@@ -61,7 +61,7 @@
   <div class="m-pages" id="m-pages">
   <div class="m-panel" data-m-panel="play">
     <section class="m-card m-play-card"><div class="m-faders" id="m-faders"></div><div id="m-perf-src" hidden></div>
-      <div class="m-mutes" id="m-mutes"><div class="m-mutes-head"><b>verb · echo · level</b><button class="m-toggle" id="m-mute-clear" type="button">clear</button></div><div class="m-mute-rows" id="m-mute-rows"></div></div></section>
+      <div class="m-mutes" id="m-mutes"><div class="m-mutes-head"><b>verb · level</b><button class="m-toggle" id="m-mute-clear" type="button">clear</button></div><div class="m-mute-rows" id="m-mute-rows"></div></div></section>
     <section class="m-card m-rand-card" aria-label="randomise">
       <div class="m-rand">
         <label class="m-chk m-nextbar"><input id="m-nextbar" type="checkbox"><i aria-hidden="true"></i>next bar</label>
@@ -106,9 +106,8 @@
       <div class="m-chead"><b>bd sidechain</b><div class="m-gr" aria-label="sidechain duck"><i><b id="m-dk"></b></i><output id="m-dk-out">0 dB</output></div></div>
       <div class="m-faders" id="m-duck"></div>
     </section>
-    <h3 class="m-fx-grp"><i>2</i><b>sends</b><span>side by side: each drum feeds them with its own echo and reverb dials, and they come back into the mix</span></h3>
+    <h3 class="m-fx-grp"><i>2</i><b>reverb send</b><span>each drum feeds it with its own verb dial, and it comes back into the mix. Pick the reverb in the list</span></h3>
     <section class="m-card m-fx-card">
-      <div class="m-fx-row"><div class="m-fxhead"><b>echo</b><label class="m-chk"><input id="m-pp" type="checkbox"><i aria-hidden="true"></i>ping pong</label><label class="m-chk"><input id="m-sync" type="checkbox" checked><i aria-hidden="true"></i>sync</label></div><div class="m-faders" id="m-fx-echo"></div></div>
       <div class="m-fx-row"><div class="m-fxhead"><b>reverb</b><span class="m-irpick"><select id="m-ir" aria-label="impulse response"></select><button type="button" class="m-irbtn" id="m-ir-load" title="Load your own impulse response (a wav or other audio file, up to 5 s used); it's kept in this browser">load IR</button><button type="button" class="m-irbtn" id="m-ir-del" hidden title="Remove this IR of yours">remove</button><input type="file" id="m-ir-file" accept="audio/*,.wav,.aif,.aiff,.flac" hidden></span></div><div class="m-faders" id="m-fx-ring"></div></div>
     </section>
     <h3 class="m-fx-grp"><i>3</i><b>master inserts</b><span>the whole mix, sends included, runs through these left to right, then out</span></h3>
@@ -124,7 +123,6 @@
   <div class="m-panel" data-m-panel="mix">
     <section class="m-card m-808-mixer" id="m-808-mixer" aria-label="mixer: every 808 sound"></section>
     <section class="m-card m-fx-card m-mix-card" hidden>
-      <div class="m-fx-row"><b>echo send</b><div class="m-faders" id="m-mix-echo"></div></div>
       <div class="m-fx-row"><b>reverb send</b><div class="m-faders" id="m-mix-ring"></div></div>
       <div class="m-fx-row m-mix-pan"><b>pan</b><div class="m-faders" id="m-mix-pan"></div></div>
       <div class="m-fx-row m-mix-vol"><b>level</b><div class="m-faders" id="m-mix-vol"></div></div>

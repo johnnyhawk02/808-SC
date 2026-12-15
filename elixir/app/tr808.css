@@ -527,3 +527,7 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 .win #m-grip { display: block; position: absolute; right: 0; bottom: 0; z-index: 40; width: calc(18px / var(--z, 1)); height: calc(18px / var(--z, 1)); cursor: nwse-resize; touch-action: none;
   background: var(--ink); opacity: .6; clip-path: polygon(100% 0, 100% 100%, 0 100%); border-bottom-right-radius: 5px; }
 .win #m-grip:hover { opacity: .85; }
+/* 0.17.0: the reverb is the only send (no echo): its row spans the card, so the rule under it runs the full width; its
+   header and dials keep the left half, packed as before */
+.win [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child { grid-column: 1 / -1; border-left: 0; padding-left: 0; margin-left: 0; }
+.win [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child > * { width: 50%; }

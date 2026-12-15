@@ -671,7 +671,7 @@ body { padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-i
   .m-mix-card .m-fx-row, .m-mix-card .m-fx-row .m-faders { display: contents; }
   .m-mix-card .m-fx-row > b { padding: 0; white-space: nowrap; font-size: var(--fs-xs); letter-spacing: .04em; opacity: .75; }
   .m-mix-card .m-fx-row:nth-child(1) > b { grid-row: 1; grid-column: 1 / -1; font-size: 0; }
-  .m-mix-card .m-fx-row:nth-child(1) > b::before { content: "echo send, reverb send, pan, level"; font-size: var(--fs-xs); }
+  .m-mix-card .m-fx-row:nth-child(1) > b::before { content: "reverb send, pan, level"; font-size: var(--fs-xs); }
   .m-mix-card .m-fx-row:nth-child(n+2) > b { display: none; }
   #m-mix-echo > .m-vf { grid-row: 2; } #m-mix-ring > .m-vf { grid-row: 3; } #m-mix-pan > .m-vf { grid-row: 4; } #m-mix-vol > .m-vf { grid-row: 5; }
   /* (the sends' names would repeat the strip's; the level fader's name, under it, names the strip) */
