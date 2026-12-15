@@ -50,6 +50,7 @@ juce_add_plugin(EightOEightCircuit
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   NEEDS_WEB_BROWSER TRUE
+  NEEDS_WEBVIEW2 TRUE # (Windows: WebView2 linked statically; see README)
   VST3_CATEGORIES Instrument Drum
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   COPY_PLUGIN_AFTER_BUILD FALSE)
