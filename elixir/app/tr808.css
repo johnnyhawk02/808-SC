@@ -548,3 +548,13 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 .fit .m .m-psaves .m-btn { min-height: 46px; }
 .fit .m .m-pload { min-height: 42px; }
 .fit .m .m-pfav, .fit .m .m-pdel { min-height: 42px; }
+
+/* ---- a sound's schematic parts (0.28.0): under its knobs, across the whole card, small dials with the designator
+   and the value in use under each ---- */
+.m-808-parts { display: grid; grid-template-rows: auto auto; gap: 4px; min-width: 0; border-top: 1px solid var(--ink); padding-top: 6px; }
+.m-g8-side .m-808-v > .m-808-parts { grid-column: 1 / -1; }
+.m-808-ptitle { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.m-808-pset { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px 4px; min-width: 0; }
+.m .m-808-pset { --knob: 34px; }
+#m.m .m-808-pset .m-vf.m-knob .m-flab, #m.m .m-808-pset .m-vf.m-knob output { font-size: 10px !important; }
+.m-808-all .m-808-parts { display: none; }

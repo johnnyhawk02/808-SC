@@ -1,6 +1,7 @@
 // The kit: owns the shared metal oscillators, all 16 voices, a sample-
 // accurate trigger queue and the master bus. Host-agnostic (worklet,
 // ScriptProcessor or Node).
+import { partParams } from './parts.js';
 import { DRIVE, driveGain, driveComp, railClip } from './core.js';
 import { MetalBank } from './metal.js';
 import { KNOB_TRIM } from './knob-trim.js';
@@ -99,7 +100,8 @@ export class Kit {
   spec() {
     return VOICES.map(([id, name]) => ({
       // DRIVE last, after the kit's ACCENT
-      id, name, params: [...this.voices[id].params.filter((p) => p.id !== 'drive'), ...COMMON, DRIVE],
+      // then the schematic parts that shape it (dsp/parts.js)
+      id, name, params: [...this.voices[id].params.filter((p) => p.id !== 'drive'), ...COMMON, DRIVE, ...partParams(id)],
       values: { ...this.voices[id].p, accent: this.fx[id].accent },
     }));
   }

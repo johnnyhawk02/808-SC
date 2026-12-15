@@ -9,6 +9,7 @@
 // (default knobs), cache-worker.js runs it in the browser for the Cache button.
 //   buildCache(id, values?, onProgress?) -> { info, pcm: Int16Array }
 // values: knob positions to bake in (LEVEL is ignored; a SNAP knob stays live).
+import { partParams } from './parts.js';
 import { Kit, VOLT_SCALE } from './kit.js';
 import { CIRCUITS } from '../voices/circuits.js';
 import { VARIANTS } from './cache.js';
@@ -24,7 +25,7 @@ export function buildCache(id, values = {}, onProgress, variants = VARIANTS) {
   const v = (kit.circuit[id] = new CIRCUITS[id](SR, kit.shared));
   kit.setModel(id, 'circuit'); kit.solo = id; kit.master = 1;
   const knobs = {};
-  for (const p of v.params) {
+  for (const p of [...v.params, ...partParams(id)]) {
     if (LIVE.includes(p.id)) continue;
     knobs[p.id] = values[p.id] ?? p.def;
     if (values[p.id] !== undefined) kit.set(id, p.id, values[p.id]);

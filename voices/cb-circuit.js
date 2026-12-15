@@ -48,8 +48,8 @@ export class CBCircuit extends CircuitVoice {
     a.R('T5', 'gnd', 100e3);
     // DECAY scales the envelope capacitors C9 and C34; PITCH retunes a
     // private copy of the two cowbell oscillators (their C5/C6)
-    a.R('T5', 'N122', 1e3); a.D('N122', 'E9'); this.part(a, a.C('E9', 'gnd', 0.47e-6), 'env'); // R122, D2, C9
-    a.R('E9', 'N82', 33e3); this.part(a, a.C('N82', 'gnd', 1e-6), 'env');     // R82, C34
+    a.R('T5', 'N122', 1e3); a.D('N122', 'E9'); this.tag(a, this.part(a, a.C('E9', 'gnd', 0.47e-6), 'env'), 'C9'); // R122, D2, C9
+    a.R('E9', 'N82', 33e3); this.tag(a, this.part(a, a.C('N82', 'gnd', 1e-6), 'env'), 'C34');     // R82, C34
     a.R('E9', 'N3', 100e3); a.R('E9', 'N4', 100e3);                           // R28, R29
     // Q15 (540 Hz) and Q14 (800 Hz)
     this.feed(a, 'N62', 33e3, (i) => this.mc.v[4][i]); a.R('N62', 'gnd', 2.2e3);   // R62, R63
@@ -59,10 +59,10 @@ export class CBCircuit extends CircuitVoice {
     a.C('N64', 'B14', 10e-6); a.Rsrc('B14', 470e3, 15);                       // C33, R32
     a.NPN('B14', 'C14', 'E14'); a.R('E14', 'gnd', 100);                       // Q14, R33
     a.D('N3', 'C15'); a.D('N4', 'C14');                                       // D3, D4
-    a.R('N3', 'K30', 10e3); a.C('K30', 'A', 0.0022e-6);                       // R26, C30
+    a.R('N3', 'K30', 10e3); this.tag(a, a.C('K30', 'A', 0.0022e-6), 'C30');                       // R26, C30
     a.R('N4', 'K31', 10e3); a.C('K31', 'A', 0.0022e-6);                       // R27, C31
-    this.part(a, a.R('A', 'gnd', 2.2e3), 'ringDn'); a.C('A', 'Pm', 0.01e-6); a.C('A', 'O2', 0.0033e-6); // R24, C28, C29
-    this.part(a, a.R('Pm', 'O2', 470e3), 'ringUp'); a.OpAmp('gnd', 'Pm', 'O2');                      // R25, IC2b
+    this.part(a, a.R('A', 'gnd', 2.2e3), 'ringDn'); this.tag(a, a.C('A', 'Pm', 0.01e-6), 'C28'); this.tag(a, a.C('A', 'O2', 0.0033e-6), 'C29'); // R24, C28, C29
+    this.tag(a, this.part(a, a.R('Pm', 'O2', 470e3), 'ringUp'), 'R25'); a.OpAmp('gnd', 'Pm', 'O2');                      // R25, IC2b
     const m = (this.s2 = this.stage(['Oc', 'N75', 'VT', 'W5', 'BP', 'OUT']));
     this.link(m, 'Oc', 1, a, 'O2');
     m.C('Oc', 'N75', 1e-6); m.R('N75', 'VT', 8.2e3);                          // C75, R116

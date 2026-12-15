@@ -84,7 +84,7 @@ export class CPCircuit extends CircuitVoice {
     // PITCH: C127-C129 scaled by 1/m move the whole band-pass up by m
     const pt = (el) => this.part(f, el, 'pitch');
     f.R('WNc', 'L', 27e3); pt(f.C('WNc', 'L', CP_PARTS.C127)); f.R('L', 'gnd', 10e3); // R332, C127, R333
-    pt(f.C('L', 'Nm', CP_PARTS.C128)); pt(f.C('L', 'B', CP_PARTS.C128)); f.R('Nm', 'B', 100e3); // C128, C129, R334
+    this.tag(f, pt(f.C('L', 'Nm', CP_PARTS.C128)), 'C128'); pt(f.C('L', 'B', CP_PARTS.C128)); f.R('Nm', 'B', 100e3); // C128, C129, R334
     f.OpAmp('gnd', 'Nm', 'B');
     // ---- S2: CP line and envelopes
     const e = (this.s2 = this.stage(['CP', 'TH', 'P15', 'E69', 'N139', 'N138', 'N143']));
@@ -92,16 +92,16 @@ export class CPCircuit extends CircuitVoice {
     e.R('CP', 'TH', 27e3); e.Rsrc('TH', 22e3, -15);              // R360, R361
     this.rail(e, 'P15', 15);
     e.NPN('CP', 'P15', 'E69');                                   // Q69
-    e.D('E69', 'N139'); this.part(e, e.C('N139', 'gnd', CP_PARTS.C139), 'env'); // D69, C139 (DECAY: the reverb tail)
-    e.R('N139', 'N138', 1e6); e.C('N138', 'gnd', CP_PARTS.C138); // R348, C138
+    e.D('E69', 'N139'); this.tag(e, this.part(e, e.C('N139', 'gnd', CP_PARTS.C139), 'env'), 'C139'); // D69, C139 (DECAY: the reverb tail)
+    e.R('N139', 'N138', 1e6); this.tag(e, e.C('N138', 'gnd', CP_PARTS.C138), 'C138'); // R348, C138
     e.D('E69', 'N143'); e.C('N143', 'gnd', 1e-6);                // D68, C143
     // ---- S3: comparators, sawtooth and the exponential pair
     const c = (this.s3 = this.stage(['OC', 'OB', 'Dm', 'OA', 'SAW', 'Dp', 'OD', 'N141', 'B73', 'C73', 'M15']));
     this.rail(c, 'M15', -15);
-    c.R('OC', 'gnd', 1e6); c.C('OC', 'gnd', CP_PARTS.C140);           // R350, C140
+    c.R('OC', 'gnd', 1e6); this.tag(c, c.C('OC', 'gnd', CP_PARTS.C140), 'C140');           // R350, C140
     c.R('OB', 'Dm', 2.7e3); c.R('Dm', 'gnd', 5.6e3);             // R355, R354
-    this.part(c, c.R('OA', 'gnd', 82e3), 'spacing'); c.D('OA', 'SAW'); // R365, D71
-    c.C('SAW', 'gnd', CP_PARTS.C144);                                  // C144
+    this.tag(c, this.part(c, c.R('OA', 'gnd', 82e3), 'spacing'), 'R365'); c.D('OA', 'SAW'); // R365, D71
+    this.tag(c, c.C('SAW', 'gnd', CP_PARTS.C144), 'C144');                                  // C144
     c.R('SAW', 'Dp', 1e6); c.C('OD', 'Dp', 220e-12);             // R356, C142
     c.R('OD', 'gnd', 10e3); c.R('OD', 'B73', 68e3);              // R359, R358
     c.C('OB', 'N141', 0.001e-6); c.D('M15', 'N141'); c.R('N141', 'B73', 68e3); // C141, D70, R357
@@ -126,7 +126,7 @@ export class CPCircuit extends CircuitVoice {
     m.C('Bc', 'K136', 0.022e-6); m.R('K136', 'I2', 39e3); m.R('I2', 'gnd', 1e3); // C136, R372, R382
     m.R('O6', 'gnd', 82e3); this.ota = m.Dyn('O6');              // R383, OTA output current
     m.OpAmp('O6', 'BUF', 'BUF');                                 // BA662 buffer
-    m.C('BUF', 'N150', CP_PARTS.C150); m.R('N150', 'S', 100e3);       // C150, R378
+    this.tag(m, m.C('BUF', 'N150', CP_PARTS.C150), 'C150'); m.R('N150', 'S', 100e3);       // C150, R378
     this.link(m, 'V', 15e3, f, 'B'); m.R('V', 'gnd', 680);       // R342, R346
     m.C('V', 'B70', 0.033e-6);                                   // C137
     this.link(m, 'B70', 1e6, e, 'N138');                         // R349
@@ -134,7 +134,7 @@ export class CPCircuit extends CircuitVoice {
     m.NPN('B70', 'C70', 'E70'); m.R('E70', 'gnd', 330);          // Q70, R369
     if (CP_PARTS.R200) m.Rsrc('E70', CP_PARTS.R200, -15);         // R200 (p.9 "PORTION CHANGED")
     m.Rsrc('C70', 10e3, 15); m.C('C70', 'gnd', 0.018e-6);        // R363, C146
-    m.C('C70', 'N152', 0.0047e-6); this.r376 = m.R('N152', 'S', 47e3); // C152, R376
+    this.tag(m, m.C('C70', 'N152', 0.0047e-6), 'C152'); this.r376 = m.R('N152', 'S', 47e3); // C152, R376
     mixer(this, m);
     m.tol = 1e-4; f.tol = 1e-4;
     const I = (st, n) => st.idx[n];
@@ -176,10 +176,10 @@ export class MACircuit extends CircuitVoice {
     this.addTrigger(a, 'MA');
     a.R('MA', 'gnd', 1e6);                                        // line leakage (switch off)
     // DECAY scales the gate's timing capacitors C135 and C134
-    a.D('MA', 'N135'); this.part(a, a.C('N135', 'gnd', 0.1e-6), 'env'); a.R('N135', 'gnd', 150e3); // D67, C135, R345
+    a.D('MA', 'N135'); this.tag(a, this.part(a, a.C('N135', 'gnd', 0.1e-6), 'env'), 'C135'); a.R('N135', 'gnd', 150e3); // D67, C135, R345
     a.R('N135', 'B67', 220e3); a.NPN('B67', 'N67', 'gnd');        // R344, Q67
     a.Rsrc('N67', 100e3, 15);                                     // R343
-    a.R('N67', 'N134', 470e3); a.D('N67', 'N134'); this.part(a, a.C('N134', 'gnd', 0.033e-6), 'env'); // R341, D66, C134
+    a.R('N67', 'N134', 470e3); a.D('N67', 'N134'); this.tag(a, this.part(a, a.C('N134', 'gnd', 0.033e-6), 'env'), 'C134'); // R341, D66, C134
     a.PNP('N134', 'gnd', 'E66');                                  // Q66
     // stage 2: noise transistor Q65 and the Q68 high-pass; R337 10k joins
     // the two stages (each side sees the other's previous-sample voltage)
@@ -191,8 +191,8 @@ export class MACircuit extends CircuitVoice {
     b.PNP('B65', 'C65', 'P15'); b.D('C65', 'Z');                  // Q65, D65
     // PITCH: the high-pass capacitors C131-C133 scaled by 1/m
     const pt = (el) => this.part(b, el, 'pitch');
-    pt(b.C('Z', 'F', 0.01e-6)); b.R('F', 'gnd', 15e3);            // C131, R338
-    pt(b.C('F', 'F2', 0.001e-6)); pt(b.C('F2', 'B68', 0.001e-6)); // C132, C133
+    this.tag(b, pt(b.C('Z', 'F', 0.01e-6)), 'C131'); b.R('F', 'gnd', 15e3);            // C131, R338
+    this.tag(b, pt(b.C('F', 'F2', 0.001e-6)), 'C132'); pt(b.C('F2', 'B68', 0.001e-6)); // C132, C133
     b.R('F2', 'E68', 3.3e3); b.R('B68', 'gnd', 68e3);             // R339, R340
     b.NPN('B68', 'P15', 'E68'); b.Rsrc('E68', 22e3, -15);         // Q68, R347
     b.tol = 1e-3; // noise-driven

@@ -13,6 +13,7 @@
 // 1 ms. The bus voltage comes from the main board's accent circuit
 // (busVoltage in dsp/mna.js).
 import { Circuit, busVoltage, TRIG_WIDTH } from '../dsp/mna.js';
+import { partMul } from '../dsp/parts.js';
 import { Voice, OnePole, clamp, driveGain, driveComp, railClip } from '../dsp/core.js';
 
 // Audio (A) taper: 10% of the resistance at mid rotation.
@@ -70,15 +71,22 @@ export class CircuitVoice extends Voice {
   // schematic. The stage re-factors its matrix once, on the next sample, so
   // a knob that is not moving costs nothing.
   part(c, el, group) {
-    (this.parts[group] ??= []).push({ c, el, v0: 'c' in el ? el.c : 1 / el.g });
+    el.v0 ??= 'c' in el ? el.c : 1 / el.g; el.k ??= {};
+    (this.parts[group] ??= []).push({ c, el });
     return el;
   }
+  // (an element can be in several groups, a knob's and its schematic part's:
+  // its value is the schematic's times every group's factor)
   scale(group, k) {
     for (const q of this.parts[group] ?? []) {
-      if ('c' in q.el) q.el.c = q.v0 * k; else q.el.g = 1 / (q.v0 * k);
+      q.el.k[group] = k;
+      let m = 1; for (const g in q.el.k) m *= q.el.k[g];
+      if ('c' in q.el) q.el.c = q.el.v0 * m; else q.el.g = 1 / (q.el.v0 * m);
       q.c.touch();
     }
   }
+  // a schematic part shown on the sound's card (dsp/parts.js): its knob scales it
+  tag(c, el, id) { return this.part(c, el, '#' + id); }
   // Metal voices: PITCH retunes a private copy of the six-oscillator bank
   // (its timing capacitors scaled), so the other metal voices keep the
   // stock tuning. Costs one extra bank while the voice plays, and only when
@@ -94,6 +102,7 @@ export class CircuitVoice extends Voice {
     this.ownMetal.setPitch(m, spread, idx);
   }
   set(id, v) {
+    if (this.parts['#' + id]) this.scale('#' + id, partMul(v));
     if (id === 'drive') {
       this.p.drive = v; this.dk = driveGain(v); this.dComp = driveComp(this.dk);
       // feedback impedance x dk: resistors up, capacitors down, so the

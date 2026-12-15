@@ -17,6 +17,7 @@
 //    are treated as a unity-gain buffer with a ~2 Hz high-pass.
 //  * Tolerances, temperature and op-amp slew/bandwidth are not modelled.
 import { Circuit, busVoltage, TRIG_WIDTH } from '../dsp/mna.js';
+import { partMul } from '../dsp/parts.js';
 import { Voice, OnePole, lerp, clamp, PITCH, pitchMul, knob, amtMul, spanMul, driveGain, driveComp, railClip } from '../dsp/core.js';
 
 // extra knobs: CLICK is C40, the trigger's feed into IC12 (0 = none, centre
@@ -65,7 +66,7 @@ export class BDCircuit extends Voice {
     // C41, C42: PITCH scales both by 1/m, which moves the bridged-T's
     // f = 1/(2 pi sqrt(R1 R2 C1 C2)) by m and leaves its Q alone
     this.cT = [c.C('P', 'M', 0.015e-6), c.C('M', 'Q', 0.015e-6)];
-    c.R('M', 'K', 6.8e3);               // R166
+    this.r166 = c.R('M', 'K', 6.8e3);   // R166
     c.R('K', 'gnd', 47e3);              // R165
     // IC12b: inverting amp whose gain VR6 sets, fed back through R170
     c.R('Q', 'S', 47e3);                // R164
@@ -73,11 +74,11 @@ export class BDCircuit extends Voice {
     c.R('S', 'O2', 47e3);               // R169
     this.vr6 = c.R('S', 'N6', 250e3);   // VR6 500k (B)
     c.C('N6', 'O2', 33e-6);             // C43
-    c.R('M', 'O2', 470e3);              // R170
+    this.r170 = c.R('M', 'O2', 470e3);  // R170
     // tone: R171, VR5 10k (C) || R172 10k, C45 .1u; level pot as load
     c.R('Q', 'V3', 220);
     this.vr5 = c.R('V3', 'Tn', 5e3);
-    c.C('Tn', 'gnd', 0.1e-6);
+    this.c45 = c.C('Tn', 'gnd', 0.1e-6); // C45
     c.C('Tn', 'L1', 0.47e-6);           // C47
     c.R('L1', 'gnd', 50e3);             // VR4 50k (assumed value)
     this.hp = new OnePole(sr, 2, 'hp');
@@ -93,9 +94,12 @@ export class BDCircuit extends Voice {
     // VR5 (C taper) in parallel with R172: more resistance = darker.
     const vr5 = 10e3 * Math.pow(1 - clamp(this.p.tone, 0, 1), 2) + 1;
     this.vr5.g = 1 / ((vr5 * 10e3) / (vr5 + 10e3));
-    for (const cap of this.cT) cap.c = 0.015e-6 / pitchMul(this.p.pitch);
-    this.c40.c = Math.max(1e-12, 0.015e-6 * amtMul(this.p.click));
-    this.c38.c = 0.1e-6 * spanMul(this.p.attack, 3);
+    // schematic parts on the sound's card (dsp/parts.js): x their knob
+    const k = (id) => partMul(this.p[id]);
+    this.cT[0].c = 0.015e-6 / pitchMul(this.p.pitch) * k('C41'); this.cT[1].c = 0.015e-6 / pitchMul(this.p.pitch) * k('C42');
+    this.c40.c = Math.max(1e-12, 0.015e-6 * amtMul(this.p.click) * k('C40'));
+    this.c38.c = 0.1e-6 * spanMul(this.p.attack, 3) * k('C38');
+    this.r166.g = 1 / (6.8e3 * k('R166')); this.r170.g = 1 / (470e3 * k('R170')); this.c45.c = 0.1e-6 * k('C45');
     // DRIVE: the output op-amp after the level pot with dk more gain
     this.dk = driveGain(this.p.drive); this.dComp = driveComp(this.dk);
     this.ckt.touch();

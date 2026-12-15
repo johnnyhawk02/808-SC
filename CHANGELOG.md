@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.28.0
+
+- **Parts on every sound.** Each sound's card now has a **parts** section under its knobs: the components on Roland's schematic that shape that sound, by their designators (C144, R170, C76...), each showing the value in use. Turn one to change that part from a quarter of its printed value to four times it; the centre is the schematic's value, and double-click puts it back. Hover a part for what it does (for example C144: time between the claps; R170: the bass drum's ring). Parts are saved with the sound and cached like any knob. Bass drum 7 parts, snare 9, toms 8, congas 6, rim shot 7, claves 5, clap 8, maracas 4, cowbell 6, cymbal 7, open hat 5, closed hat 4.
+- **The made-up knobs are off the cards.** Snap, spacing, pitch, click, attack, ring, detune, spread, wires and the like (and decay on sounds whose 808 has no decay knob) aren't shown any more: each card has the 808's own panel knobs (level, tone, decay, snappy, tuning), accent and drive, then its parts. The sounds keep those knobs at their centre settings.
+
 ## 0.27.0
 
 - **Noise source as on the schematic.** The noise generator's amplifier (IC24a) has a 22p capacitor across its 1M feedback resistor on every 808 from the 6th production lot on (C202, on the schematic's "6 lot ~" inset). That takes the top off the noise above about 7 kHz. The app's noise was plain white until now; it now has that pole, at the same 130 mV rms. The clap, maracas and snare are all closer to the 808 recordings (the clap's tone gap roughly halves above 3 kHz, the maracas' average gap drops from 7 to 4 dB). The toms' noise burst shifts very slightly. Cached hits for the snare, clap, maracas and toms rendered again.

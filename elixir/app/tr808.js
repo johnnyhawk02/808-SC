@@ -9,7 +9,10 @@
 const T8_IDS = TR808.VOICES.map(([id]) => id);
 const T8_NAME = Object.fromEntries(TR808.VOICES.map(([id, name]) => [id, name.toLowerCase()]));
 const T8_SPEC = new TR808.Kit(44100, { circuits: false }).spec(); // (no circuits: just the knob lists)
-const T8_PARAMS = Object.fromEntries(T8_SPEC.map((v) => [v.id, v.params]));
+// (since 0.28.0 the made-up knobs (snap, spacing, pitch, click...) are left off: a sound shows the 808's own panel
+// knobs, accent and drive, then its schematic parts (dsp/parts.js); the voices keep those knobs at their centre)
+const T8_EXTRAS = false;
+const T8_PARAMS = Object.fromEntries(T8_SPEC.map((v) => [v.id, v.params.filter((p) => T8_EXTRAS || !(p.extra || p.id === 'snap'))]));
 const T8_LIVE = ['level', 'snap', 'accent']; // knobs cached plays live; its cached hits bake the rest in (drive too: it is in the circuit)
 // the sounds in the order the grid's lanes and the 808 page show them: kick, snares and claps, toms, congas and small
 // percussion, cymbals and hats
@@ -28,7 +31,7 @@ const T8_CACHE_URL = new URL(location.pathname.includes('/elixir/') ? '../cache1
 let t8PendingAuto = null; try { t8PendingAuto = JSON.parse(localStorage.getItem('808sc-autocache'))?.id ?? null; } catch (e) {}
 let t8SavedVals = {}; // the sounds whose knobs were saved here (those win over the knobs their saved hits were made at)
 const t8 = { map: T8_KIT.slice(), models: Object.fromEntries(T8_IDS.map((id) => [id, 'cached'])),
-  values: Object.fromEntries(T8_SPEC.map((v) => [v.id, { ...v.values }])),
+  values: Object.fromEntries(T8_SPEC.map((v) => [v.id, { ...Object.fromEntries(v.params.map((p) => [p.id, p.def])), ...v.values }])),
   syn: { sd: 2 } }; // (syn: which synthetic design a sound with two of them plays: the snare's 1 algorithmic, 2 circuit-layout)
 try {
   const s = JSON.parse(localStorage.getItem(T8_KEY));
@@ -223,8 +226,22 @@ function t8Card(id, into) {
   card.querySelector('.m-808-revert').addEventListener('click', () => t8Revert(id));
   const box = card.querySelector('.m-808-set');
   for (const p of T8_PARAMS[id]) {
+    if (p.part) continue;
     mFader(box, p.name.toLowerCase(), { knob: true, min: 0, max: 100, get: () => Math.round(t8.values[id][p.id] * 100), show: String, dflt: Math.round(p.def * 100),
       set: (v) => { t8SetKnob(id, p.id, v / 100); t8Draw(); mDrawAll(); } });
+  }
+  // its schematic parts: the designator over the value in use (x1/4 .. x4 the printed value; double-click: back to it)
+  const parts = T8_PARAMS[id].filter((p) => p.part);
+  if (parts.length) {
+    const pb = document.createElement('div'); pb.className = 'm-808-parts';
+    pb.innerHTML = '<span class="m-808-ptitle">parts</span><div class="m-808-pset"></div>';
+    box.after(pb);
+    const pset = pb.querySelector('.m-808-pset');
+    for (const p of parts) {
+      mFader(pset, p.name, { knob: true, min: 0, max: 100, get: () => Math.round(t8.values[id][p.id] * 100), show: (v) => p.fmt(v / 100), dflt: 50,
+        set: (v) => { t8SetKnob(id, p.id, v / 100); t8Draw(); mDrawAll(); } });
+      pset.lastElementChild.title = `${p.name}: ${p.what}`;
+    }
   }
   t8Cards[id].push(card);
   return card;

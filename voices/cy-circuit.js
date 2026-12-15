@@ -60,11 +60,11 @@ export class CYCircuit extends CircuitVoice {
     e.R('T6', 'gnd', 22e3); e.R('T6', 'B19', 10e3);                  // R83, R84
     e.Rsrc('VC', 100, 15); e.C('VC', 'gnd', 47e-6); e.R('VC', 'C19', 100); // R86, C35, R85
     e.NPN('B19', 'C19', 'X19');                                     // Q19
-    e.D('X19', 'E1'); e.C('E1', 'gnd', 1e-6);                        // D6, C38
+    e.D('X19', 'E1'); this.tag(e, e.C('E1', 'gnd', 1e-6), 'C38');                        // D6, C38
     e.R('E1', 'N37', 22e3); e.C('N37', 'gnd', 2.2e-6);               // R87, C37
-    e.D('X19', 'E2'); e.C('E2', 'gnd', 1e-6);                        // D7, C40
+    e.D('X19', 'E2'); this.tag(e, e.C('E2', 'gnd', 1e-6), 'C40');                        // D7, C40
     e.R('E2', 'N88', 33e3); e.C('N88', 'gnd', 0.47e-6);              // R88, C39
-    e.D('X19', 'B20'); e.C('B20', 'gnd', 1e-6);                      // D8, C41
+    e.D('X19', 'B20'); this.tag(e, e.C('B20', 'gnd', 1e-6), 'C41');                      // D8, C41
     this.vr2 = e.R('B20', 'gnd', 1.47e6);                            // R93 + VR2
     this.rail(e, 'P15', 15);
     e.NPN('B20', 'P15', 'E20');                                     // Q20
@@ -75,8 +75,8 @@ export class CYCircuit extends CircuitVoice {
     const h1 = (this.s2 = this.stage(['I16', 'B16', 'C16', 'E16', 'S16', 'N49', 'N53', 'P5', 'M5', 'O5']));
     vca(this, h1, (i) => mc().hi[i], '16', 'S16');
     this.link(h1, 'S16', 39e3, e, 'E1'); this.link(e, 'E1', 39e3, h1, 'S16');      // R94
-    h1.C('S16', 'N49', 0.0033e-6); h1.R('N49', 'gnd', 6.8e3);        // C49, R106
-    h1.C('N49', 'N53', 0.001e-6); h1.C('N53', 'P5', 0.001e-6);       // C53, C54
+    this.tag(h1, h1.C('S16', 'N49', 0.0033e-6), 'C49'); h1.R('N49', 'gnd', 6.8e3);        // C49, R106
+    this.tag(h1, h1.C('N49', 'N53', 0.001e-6), 'C53'); h1.C('N53', 'P5', 0.001e-6);       // C53, C54
     h1.R('P5', 'gnd', 18e3); h1.R('N53', 'O5', 18e3);                // R109, R108
     h1.OpAmp('P5', 'M5', 'O5'); h1.R('M5', 'gnd', 22e3); h1.R('M5', 'O5', 39e3); // R111, R110
     // ---- high band B: Q17 + IC5b
@@ -84,14 +84,14 @@ export class CYCircuit extends CircuitVoice {
     vca(this, h2, (i) => mc().hi[i], '17', 'S17');
     this.link(h2, 'S17', 33e3, e, 'N88'); this.link(e, 'N88', 33e3, h2, 'S17');    // R90
     this.link(h2, 'S17', 33e3, e, 'N89'); this.link(e, 'N89', 33e3, h2, 'S17');    // R91
-    h2.C('S17', 'N51', 0.001e-6); h2.C('N51', 'P5b', 0.001e-6);      // C51, C52
+    this.tag(h2, h2.C('S17', 'N51', 0.001e-6), 'C51'); h2.C('N51', 'P5b', 0.001e-6);      // C51, C52
     h2.R('P5b', 'gnd', 18e3); h2.R('N51', 'O5b', 18e3);              // R113, R107
     h2.OpAmp('P5b', 'M5b', 'O5b'); h2.R('M5b', 'gnd', 39e3); h2.R('M5b', 'O5b', 39e3); // R115, R114
     // ---- low band: Q18 + Q25
     const lo = (this.s4 = this.stage(['I18', 'B18', 'C18', 'E18', 'S18', 'N48', 'B25', 'E25', 'P15']));
     vca(this, lo, (i) => mc().lo[i], '18', 'S18', false);
     this.link(lo, 'S18', 22e3, e, 'N105'); this.link(e, 'N105', 22e3, lo, 'S18');  // R104
-    lo.C('S18', 'N48', 0.0015e-6); lo.C('N48', 'B25', 0.0015e-6);    // C48, C59
+    this.tag(lo, lo.C('S18', 'N48', 0.0015e-6), 'C48'); lo.C('N48', 'B25', 0.0015e-6);    // C48, C59
     lo.R('N48', 'E25', 22e3); lo.R('B25', 'gnd', 82e3);              // R124, R127
     this.rail(lo, 'P15', 15);
     lo.NPN('B25', 'P15', 'E25'); lo.Rsrc('E25', 22e3, -15);          // Q25, R126

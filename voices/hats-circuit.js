@@ -35,8 +35,8 @@ function swingHat(v, c, tag) {
   c.NPN('BQ', 'CQ', 'EQ'); c.R('EQ', 'gnd', 100);
   c.C('CQ', 'gnd', 0.0015e-6); c.D('Y', 'CQ'); c.C('Y', 'gnd', 0.0015e-6);
 }
-function hatMixer(v, m, rin, cin) {
-  m.C('IE', 'NC', cin); m.R('NC', 'S', rin);
+function hatMixer(v, m, rin, cin, cid) {
+  v.tag(m, m.C('IE', 'NC', cin), cid); m.R('NC', 'S', rin);
   m.OpAmp('gnd', 'S', 'OUT');
   v.part(m, m.R('S', 'OUT', 470e3), 'fbR'); v.part(m, m.C('S', 'OUT', 220e-12), 'fbC');
   v.vrL = m.R('S', 'NV', 100e3); v.part(m, m.C('NV', 'OUT', 33e-6), 'fbC');
@@ -58,12 +58,12 @@ export class OHCircuit extends CircuitVoice {
     e.R('T7', 'N131', 22e3); e.R('N131', 'gnd', 10e3);                      // R131, R180
     e.Rsrc('VC', 100, 15); e.C('VC', 'gnd', 47e-6); e.R('VC', 'C24', 470);   // R136, C61, R137
     e.NPN('B24', 'C24', 'E24');                                             // Q24
-    e.C('E24', 'gnd', 0.47e-6); e.R('E24', 'gnd', 1e6);                      // C62, R139
+    this.tag(e, e.C('E24', 'gnd', 0.47e-6), 'C62'); e.R('E24', 'gnd', 1e6);                      // C62, R139
     e.R('E24', 'N134', 100e3);                                              // R134
     e.NPN('B22', 'N134', 'gnd'); e.NPN('B23', 'N134', 'gnd');               // Q22, Q23
     this.chokeHold = 0;
     this.chokeFeed = this.feed(e, 'B23', 330e3, (i) => (this.chokeHold > 0 ? 6 : this.chokeFrom ? this.chokeFrom.e28[i] ?? 0 : 0)); // R173
-    this.vr3 = e.Rsrc('N60', 2.1e6, 15); e.C('N60', 'gnd', 10e-6);          // R132 + VR3, C60
+    this.vr3 = e.Rsrc('N60', 2.1e6, 15); this.tag(e, e.C('N60', 'gnd', 10e-6), 'C60');          // R132 + VR3, C60
     e.R('N60', 'B22', 10e3);                                                // R133
     e.NPN('N131', 'N60', 'gnd');                                            // Q21 (base at R131/R180)
     e.R('E24', 'B29', 33e3);                                                // R140
@@ -72,14 +72,14 @@ export class OHCircuit extends CircuitVoice {
     const h = (this.s2 = this.stage(['IH', 'BQ', 'CQ', 'EQ', 'Y', 'N66', 'B26', 'E26', 'P15']));
     swingHat(this, h);
     this.link(h, 'Y', 33e3, e, 'E29'); this.link(e, 'E29', 33e3, h, 'Y');   // R144
-    this.part(h, h.C('Y', 'N66', 0.0015e-6), 'hp'); this.part(h, h.C('N66', 'B26', 0.0015e-6), 'hp');              // C66, C68
+    this.tag(h, this.part(h, h.C('Y', 'N66', 0.0015e-6), 'hp'), 'C66'); this.tag(h, this.part(h, h.C('N66', 'B26', 0.0015e-6), 'hp'), 'C68');              // C66, C68
     h.R('N66', 'E26', 2.7e3); h.R('B26', 'gnd', 68e3);                      // R147, R146
     this.rail(h, 'P15', 15);
     h.NPN('B26', 'P15', 'E26'); h.Rsrc('E26', 22e3, -15);                   // Q26, R156
     h.tol = 1e-4;
     const m = (this.s3 = this.stage(['IE', 'NC', 'S', 'OUT', 'NV']));
     this.link(m, 'IE', 1, h, 'E26');
-    hatMixer(this, m, 39e3, 470e-12);                                       // C80, R160, IC7a
+    hatMixer(this, m, 39e3, 470e-12, 'C80');                                       // C80, R160, IC7a
     this.finish(3000, 0.3);
   }
   triggerVolts(accent) { return voicingTrigger(accent); }
@@ -106,19 +106,19 @@ export class CHCircuit extends CircuitVoice {
     this.addTrigger(e, 'T8');
     e.R('T8', 'gnd', 22e3); e.R('T8', 'B28', 33e3);                         // R13, R141
     e.Rsrc('VC', 100, 15); e.C('VC', 'gnd', 47e-6); e.R('VC', 'C28', 470);   // R136, C61, R138
-    e.NPN('B28', 'C28', 'E28'); this.part(e, e.C('E28', 'gnd', 0.47e-6), 'env'); // Q28, C63 (DECAY)
+    e.NPN('B28', 'C28', 'E28'); this.tag(e, this.part(e, e.C('E28', 'gnd', 0.47e-6), 'env'), 'C63'); // Q28, C63 (DECAY)
     e.R('E28', 'gnd', 330e3);                                               // R173 into Q23 (load)
     const h = (this.s2 = this.stage(['IH', 'BQ', 'CQ', 'EQ', 'Y', 'N72', 'B31', 'E31', 'P15']));
     swingHat(this, h);
     this.link(h, 'Y', 33e3, e, 'E28'); this.link(e, 'E28', 33e3, h, 'Y');   // R142
-    this.part(h, h.C('Y', 'N72', 0.001e-6), 'hp'); this.part(h, h.C('N72', 'B31', 0.001e-6), 'hp');                // C72, C73
+    this.tag(h, this.part(h, h.C('Y', 'N72', 0.001e-6), 'hp'), 'C72'); this.tag(h, this.part(h, h.C('N72', 'B31', 0.001e-6), 'hp'), 'C73');                // C72, C73
     h.R('N72', 'E31', 2.7e3); h.R('B31', 'gnd', 68e3);                      // R153, R155
     this.rail(h, 'P15', 15);
     h.NPN('B31', 'P15', 'E31'); h.Rsrc('E31', 22e3, -15);                   // Q31, R154
     h.tol = 1e-4;
     const m = (this.s3 = this.stage(['IE', 'NC', 'S', 'OUT', 'NV']));
     this.link(m, 'IE', 1, h, 'E31');
-    hatMixer(this, m, 33e3, 470e-12);                                       // C74, R162, IC7b
+    hatMixer(this, m, 33e3, 470e-12, 'C74');                                       // C74, R162, IC7b
     this.iE28 = e.idx.E28;
     this.finish(3000, 0.3);
   }

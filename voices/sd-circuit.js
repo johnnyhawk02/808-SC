@@ -60,10 +60,10 @@ export class SDCircuit extends CircuitVoice {
     // the input dividers' lower legs (R190 / R192) drop by it too, because the
     // drums' gain rises with Q and the ring would otherwise get ~d x louder
     const pt = (el) => this.part(a, el, 'pitch'), up = (el) => this.part(a, el, 'qUp'), dn = (el) => this.part(a, el, 'qDn');
-    pt(a.C('P1', 'M1', P.c58)); pt(a.C('M1', 'O1', 0.027e-6)); dn(a.R('M1', 'gnd', 680)); up(a.R('P1', 'O1', 820e3)); // C58, C59, R196, R197
+    this.tag(a, pt(a.C('P1', 'M1', P.c58)), 'C58'); this.tag(a, pt(a.C('M1', 'O1', 0.027e-6)), 'C59'); dn(a.R('M1', 'gnd', 680)); this.tag(a, up(a.R('P1', 'O1', 820e3)), 'R197'); // C58, C59, R196, R197
     a.R('TS', 'X2', P.r191); this.part(a, a.R('X2', 'gnd', 220), 'inDiv'); // R191, R192
     a.OpAmp('X2', 'P2', 'O2');
-    pt(a.C('P2', 'M2', 0.0068e-6)); pt(a.C('M2', 'O2', P.c61)); dn(a.R('M2', 'gnd', 2.2e3)); up(a.R('P2', 'O2', 1e6)); // C60, C61, R195, R198
+    this.tag(a, pt(a.C('P2', 'M2', 0.0068e-6)), 'C60'); this.tag(a, pt(a.C('M2', 'O2', P.c61)), 'C61'); dn(a.R('M2', 'gnd', 2.2e3)); this.tag(a, up(a.R('P2', 'O2', 1e6)), 'R198'); // C60, C61, R195, R198
     // ---- stage 2: snappy envelope + noise VCA + high-pass
     const b = (this.s2 = this.stage(['B47', 'VC', 'C47', 'P15', 'E47', 'N52', 'NE', 'W', 'B48', 'E48', 'C48', 'F1', 'B49', 'E49']));
     b.tol = 1e-3; // noise-driven: 1 mV / 0.1 uA junction tolerance is inaudible
@@ -72,7 +72,7 @@ export class SDCircuit extends CircuitVoice {
     b.Rsrc('VC', 100, 15); b.C('VC', 'gnd', 47e-6);           // R193, C55
     b.R('C47', 'VC', 330); b.NPN('B47', 'C47', 'E47');       // R187, Q47
     this.rail(b, 'P15', 15);
-    this.part(b, b.C('E47', 'gnd', 0.47e-6), 'env');          // C51 (SNAP DEC scales it)
+    this.tag(b, this.part(b, b.C('E47', 'gnd', 0.47e-6), 'env'), 'C51');          // C51 (SNAP DEC scales it)
     b.R('E47', 'N52', 15e3); b.C('N52', 'gnd', 0.1e-6);       // R184, C52
     b.R('N52', 'NE', 15e3); b.C('NE', 'gnd', 0.001e-6);       // R185, C53
     b.D('NE', 'C48');                                         // D54
@@ -81,7 +81,7 @@ export class SDCircuit extends CircuitVoice {
     b.C('W', 'B48', 0.022e-6); b.Rsrc('B48', 2.2e6, 15);      // C56, R194
     b.NPN('B48', 'C48', 'E48');                               // Q48
     b.R('E48', 'gnd', 100); b.C('C48', 'gnd', 0.0027e-6);     // R188, C54 (collector to gnd)
-    this.part(b, b.C('NE', 'F1', 0.0018e-6), 'wires'); this.part(b, b.C('F1', 'B49', 0.0018e-6), 'wires'); // C66, C67
+    this.tag(b, this.part(b, b.C('NE', 'F1', 0.0018e-6), 'wires'), 'C66'); this.part(b, b.C('F1', 'B49', 0.0018e-6), 'wires'); // C66, C67
     b.R('B49', 'gnd', 47e3); b.R('F1', 'E49', 22e3);          // R202, R201
     b.NPN('B49', 'P15', 'E49');                               // Q49 follower
     b.Rsrc('E49', 22e3, -15);                                 // R203
@@ -91,7 +91,7 @@ export class SDCircuit extends CircuitVoice {
     this.link(m, 'N200', P.r200, a, 'O2'); m.C('N200', 'A3', 0.047e-6);    // R200, C65
     this.tone = new Pot(m, 'A1', 'WT', 'A3', 100e3);                     // VR8
     m.R('WT', 'S', 100e3);                                               // R204
-    this.link(m, 'I3', 1, b, 'E49'); m.C('I3', 'N69', 0.01e-6); m.R('N69', 'S', 27e3); // C69, R205
+    this.link(m, 'I3', 1, b, 'E49'); m.C('I3', 'N69', 0.01e-6); this.tag(m, m.R('N69', 'S', 27e3), 'R205'); // C69, R205
     m.OpAmp('gnd', 'S', 'OUT');
     this.part(m, m.R('S', 'OUT', 470e3), 'fbR'); this.part(m, m.C('S', 'OUT', 220e-12), 'fbC'); // R210, C70
     this.vr7 = m.R('S', 'NV', 100e3); this.part(m, m.C('NV', 'OUT', 33e-6), 'fbC');      // VR7, C68
