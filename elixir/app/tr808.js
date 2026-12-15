@@ -269,7 +269,7 @@ function t8Random(id) {
     vals[p.id] = p.part ? Math.round(1e4 * (0.5 + 0.6 * z * (z < 0 ? 0.5 - p.lo : p.hi - 0.5))) / 1e4
       : Math.round(100 * (0.15 + 0.7 * Math.random())) / 100;
   }
-  t8UseKnobs(id, vals).then(() => { mDrawAll(); t8Draw(); });
+  return t8UseKnobs(id, vals).then(() => { mDrawAll(); t8Draw(); });
 }
 function t8Factory(id) { t8UseKnobs(id, { level: t8.values[id].level }).then(() => { mDrawAll(); t8Draw(); }); }
 // (any of these is undone by UNDO: the sounds' knobs and parts as they were, and their hits to match)
@@ -280,8 +280,21 @@ function t8Undoable(ids, fn) {
   mUndo();
 }
 // the RND pop-up's sounds row: every sound at once
-$('m-snd-rand').addEventListener('click', () => t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Random)));
-$('m-snd-factory').addEventListener('click', () => t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)));
+// (random goes one sound at a time, from BD up: each one's new hits are made before the next starts, then a short gap,
+// so the audio doesn't break up with sixteen sounds being made at once. Pressing either again starts over)
+let t8RandRun = 0;
+const t8Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function t8RandomAll() {
+  const run = ++t8RandRun;
+  for (const id of T8_ORDER) {
+    if (run !== t8RandRun) return;
+    await t8Random(id);
+    while (run === t8RandRun && t8Jobs[id] && !t8Jobs[id].error) await t8Sleep(100);
+    await t8Sleep(300);
+  }
+}
+$('m-snd-rand').addEventListener('click', () => t8Undoable(T8_IDS, t8RandomAll));
+$('m-snd-factory').addEventListener('click', () => { t8RandRun++; t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)); });
 const t8KnobText = (id, knobs) => T8_PARAMS[id].filter((p) => knobs?.[p.id] !== undefined).map((p) => `${p.name.toLowerCase()} ${Math.round(knobs[p.id] * 100)}`).join(' · ');
 function t8Draw() {
   document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.setAttribute('aria-pressed', T8_IDS.every((id) => t8Eng(id) === b.dataset.all)));

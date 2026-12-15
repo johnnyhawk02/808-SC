@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.35.0
+
+- "random sounds" goes one sound at a time from BD up: each sound's new hits are made before the next starts, with a
+  short gap, so the audio no longer breaks up (about 2-4 s a sound). Pressing it or "factory sounds" again starts over.
+
 ## 0.34.0
 
 - No generator on the grid page. Where its button was, a "preset: name" button opens the presets in a pop-up over the
