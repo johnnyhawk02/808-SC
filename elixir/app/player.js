@@ -1,4 +1,4 @@
-// Runs the engine and the step sequencer, and resamples 44 140 Hz to the output rate.
+// Runs the 808 voices, the step sequencer and the effects, and resamples the engine's rate (RATE) to the output rate.
 // Used inside the AudioWorklet (or a ScriptProcessor fallback).
 // bar conditions: 0 every bar; n = only the last bar of every n; -n = every bar except that one;
 // 100 + n = only the first bar of every n (the bar after a fill)
@@ -47,7 +47,7 @@ class IrVerb {
     const n = Math.max(64, Math.min(IRV_MAX, Math.round(L.length * frac))), fd = Math.round(n * 0.3);
     const ch = [L, R].map((x) => { const y = new Float64Array(n); for (let i = 0; i < n; i++) y[i] = (x[i] || 0) * (i > n - fd ? 0.5 + 0.5 * Math.cos(Math.PI * (i - (n - fd)) / fd) : 1); return y; });
     let e = 0; for (const y of ch) for (let i = 0; i < n; i++) e += y[i] * y[i];
-    const g = 0.8 / Math.sqrt(e / 2 + 1e-12); // (about as loud as the firmware reverb it replaced)
+    const g = 0.8 / Math.sqrt(e / 2 + 1e-12); 
     const part = (y, off, B, N, K, P) => {
       const re = new Float32Array(P * K), im = new Float32Array(P * K), r = new Float64Array(N), m = new Float64Array(N);
       for (let p = 0; p < P; p++) {
@@ -186,7 +186,7 @@ class IrVerb {
     for (let i = 0; i < N; i++) { re[i] /= N; im[i] /= N; }
   }
 }
-// the 808 voices' gain from the bench's digital level (volts / 24) to Elixir's: about as loud as the LXR voices
+// the 808 voices' gain from the bench's digital level (volts / 24) to the mix's
 const G808 = 2.4;
 // each 808 voice's track when the grid's lanes play (and the mixer channel it takes: tracks 5 and 6 share the hats'):
 // the kick on drum 1 (the sidechain's key), toms on drum 2, congas and the small percussion on drum 3, snare, rim shot
@@ -201,9 +201,7 @@ function rushHash(t, pg, s) {
 }
 class Player {
   constructor(outRate) {
-    this.e = new LXR.LxrEngine();
-    this.e.loadInitKit();
-    this.ratio = LXR.REAL_FS / outRate;
+    this.ratio = RATE / outRate;
     this.A = [new Float32Array(64), new Float32Array(64)];
     this.B = [new Float32Array(64), new Float32Array(64)];
     this.idx = 0; this.frac = 0;
@@ -217,7 +215,6 @@ class Player {
     this.cntStep = 0; this.cntGain = 1; this.clk = null;
     // accent: unaccented sequencer hits are turned down by the accent amount, after the engine
     this.gain = new Float32Array(6).fill(1); this.gainTo = new Float32Array(6).fill(1);
-    this.fxGain = new Float32Array(6); this.fxAmt = new Float32Array(6).fill(1);
     // mixer mute: the sequencer skips a muted voice's steps; pads, MIDI and anything still ringing play on
     this.muted = new Uint8Array(6);
     // snare rush 0..100: up to 98 the other tracks' hits go to the snare (the hats by 80), above 75 a snare roll that doubles
@@ -241,20 +238,17 @@ class Player {
     // that band of the others is turned down, by up to space (100 = -20 dB). Each band is a peaking cut, x + (gain - 1)
     // times its band-pass, so with drum 1 quiet the others pass untouched. The cut follows drum 1 with a 3 ms attack and
     // the sidechain's release
-    this.spF = Array.from({ length: 8 }, (_, k) => Math.tan(Math.PI * 60 * Math.pow(2, k * 1.1) / LXR.REAL_FS));
+    this.spF = Array.from({ length: 8 }, (_, k) => Math.tan(Math.PI * 60 * Math.pow(2, k * 1.1) / RATE));
     this.spS = new Float64Array(48); this.spEnv = new Float32Array(8); this.spG = new Float32Array(8).fill(1);
     this.spL = new Float32Array(64); this.spR = new Float32Array(64); this.spKey = new Float32Array(64); this.spOn = false;
-    // (the echo, the engine's own FX bus, was taken out in 0.17.0: the reverb is the only send.)
-    // the convolution reverb as the send bus (wet only, the voices keep their dry path). (Send 2 was the ring mod; its
-    // sends, sendR, now feed the reverb)
-    this.verb = new IrVerb(LXR.REAL_FS); this.verbIn = new Float32Array(64);
-    this.sendR = new Float32Array(6);
+    // the reverb: a convolution with an impulse response, fed by each 808 sound's send (wet only)
+    this.verb = new IrVerb(RATE); this.verbIn = new Float32Array(64);
     this.busIn = new Float32Array(128);
     this.duckEnv = 0; this.duckAt = 1; this.duckMin = 1;
     // level meters: each voice's peak after its fader, accent, mute and duck
     this.lvl = new Float32Array(6); this.lvlN = 0; this.lvlOn = false;
     this.events = [];
-    // the TR-808 voices (app/tr808.js): a track set to one plays it instead of its LXR voice
+    // the TR-808 voices (app/tr808.js): each track plays one
     this.k808 = null; this.t808 = new Array(7).fill(null); this.want808 = {}; this.b808 = {}; this.lanes = null; this.lanePages = 1;
     // each 808 sound's own mix (the mix page, app/tr808-mix.js): level, pan and reverb send; its dry signal this
     // block (int16 scale, at its level) and peak
@@ -263,22 +257,17 @@ class Player {
     this._render(this.A); this._render(this.B);
   }
   msg(m) {
-    if (m.type === 'param') this.e.setParam(m.par, m.value);
-    else if (m.type === 'kit') this.e.loadKit(m.values);
-    else if (m.type === 'trig') { this.hit(m.voice, m.vel, m.vel >= 127); this.gainTo[Math.min(m.voice, 5)] = 1; }
+    if (m.type === 'trig') { this.hit(m.voice, m.vel, m.vel >= 127); this.gainTo[Math.min(m.voice, 5)] = 1; }
     else if (m.type.endsWith('808')) this.msg808(m);
     else if (m.type === 'rush') { this.rush = m.v; if (m.t !== undefined) this.rushT = m.t; }
     else if (m.type === 'rushSet') Object.assign(this.rs, m.set);
     else if (m.type === 'mute') m.muted.forEach((v, n) => { this.muted[n] = v ? 1 : 0; });
-    else if (m.type === 'xmod') return; // (Elixir 808: no crossfeed)
-    else if (m.type === 'delay') return; // (no echo since 0.17.0)
     else if (m.type === 'verbIr') this.verb.load(m.h);
     else if (m.type === 'atBar') { if (this.playing) this.atBar.push(m.m); else this.msg(m.m); }
     else if (m.type === 'mix') {
       if (m.master) Object.assign(this.master, m.master);
       if (m.verb) this.verb.set(m.verb);
-      if (m.sendR) this.sendR.set(m.sendR);
-      this.fxAmt.set(m.fx); }
+    }
     else if (m.type === 'rec') {
       // recorder: free starts now; a loop waits for the first step of a bar and stops after its bars
       // with a count-in, the take starts on the bar after a counted one (from stop the count keeps its own time)
@@ -291,7 +280,7 @@ class Player {
       // a live pattern change (the perform sliders, the grid) wins over one still waiting for the bar
       this.atBar = this.atBar.filter((q) => q.type !== 'seq');
       this.pattern = m.pattern; this.patternOn = m.patternOn !== false; this.bpm = m.bpm;
-      if (m.groove) this.groove = m.groove; this.vel = m.vel; this.e.bpm = m.bpm;
+      if (m.groove) this.groove = m.groove; this.vel = m.vel;
       this.accGain = Math.pow(10, -m.accentDb / 20);
       if (m.playing && !this.playing) { this.rushPh = null; this.rushHead = null; this.step = 0; this.bar = 0; this.toNext = 0; this.queue = []; this.fresh = true; }
       const was = this.playing; this.playing = m.playing;
@@ -315,7 +304,7 @@ class Player {
   schedule(s, bar, at0) {
     const pg = this.pattern.pages ? bar % this.pattern.pages.length : 0;
     const P = this.pattern.pages ? this.pattern.pages[pg] : this.pattern; // pages: one bar each, in turn
-    const hits = [], { on, acc, bar: cond } = P, G = this.groove, len = LXR.REAL_FS * 60 / this.bpm / 4;
+    const hits = [], { on, acc, bar: cond } = P, G = this.groove, len = RATE * 60 / this.bpm / 4;
     if (this.lanes) { // the grid's lanes: each voice on its track (BUS808), moved by that track's groove; a pattern of
       // several bars (lanePages, up to 4: 64 steps) plays its bars in turn
       for (const id in this.lanes) {
@@ -372,7 +361,7 @@ class Player {
   }
   // the spacer: each band's peak in the key, followed, sets that band's cut in the left and right of the others
   spacer(key, XL, XR) {
-    const FS = LXR.REAL_FS, cut = this.master.space / 100 * 0.9, k = 1 / 1.4, S = this.spS;
+    const FS = RATE, cut = this.master.space / 100 * 0.9, k = 1 / 1.4, S = this.spS;
     const att = 1 - Math.exp(-64 / (0.003 * FS)), rel = Math.exp(-64000 / (this.master.duckRelease * FS));
     for (let b = 0; b < 8; b++) {
       const g = this.spF[b], a = 1 / (1 + g * (g + k)), o = b * 6;
@@ -409,12 +398,12 @@ class Player {
     }
   }
   // ---- the TR-808 voices ----
-  // messages from app/tr808.js: map808 (each track's 808 voice id, or null for its LXR voice), set808 (a knob, 0..1),
+  // messages from app/tr808.js: map808 (each track's 808 voice id, or null for none), set808 (a knob, 0..1),
   // model808 ('circuit', 'cached' or 'sc'), cache808 (a voice's cached hits: info and 16-bit PCM)
   msg808(m) {
     if (!this.k808) {
       if (typeof TR808 === 'undefined') return;
-      this.k808 = new TR808.Kit(LXR.REAL_FS); this.k808.setAllModels('cached'); this.k808.master = 1;
+      this.k808 = new TR808.Kit(RATE); this.k808.setAllModels('cached'); this.k808.master = 1;
       for (const [id] of TR808.VOICES) {
         this.b808[id] = new Float32Array(64); this.vbuf[id] = new Float32Array(64); this.vpk[id] = 0;
         this.vmix[id] ??= { vol: 1, pl: Math.sqrt(64 / 127), pr: Math.sqrt(63 / 127), verb: 0 };
@@ -433,7 +422,7 @@ class Player {
     else if (m.type === 'scdesign808') K.setScDesign(m.id, m.design); // (the snare's synthetic design, 1 or 2)
     else if (m.type === 'cache808') { K.loadCache(m.id, m.info, new Int16Array(m.pcm)); K.setModel(m.id, this.want808[m.id] || 'cached'); }
   }
-  // a hit on track t: its 808 voice, accented or not (Elixir 808 plays no LXR voices). (The 808 voice takes the accent in
+  // a hit on track t: its 808 voice, accented or not. (The 808 voice takes the accent in
   // its circuit, as the TR-808 does, so the accent fader's turn-down of unaccented hits skips it)
   hit(t, vel, acc, lane) {
     const id = this.k808 && (lane || this.t808[t]);
@@ -441,18 +430,12 @@ class Player {
     // a voice set to cached whose hits are still loading stays silent (rather than playing the synth model meanwhile)
     if ((this.want808[id] || 'cached') === 'cached' && this.k808.model[id] !== 'cached') return;
     this.k808._fire(id, acc ? 1 : 0);
-    // the 808 voice takes the track's pan as the LXR voice would on its trigger
-    const e = this.e, v = [e.drums[0], e.drums[1], e.drums[2], e.snare, e.cymbal, e.hat][Math.min(t, 5)];
-    v.triggeredPanL = Math.fround(Math.sqrt(Math.fround((127 - v.pan) / 127)));
-    v.triggeredPanR = Math.fround(Math.sqrt(Math.fround(v.pan / 127)));
   }
-  // each 808 sound renders on its own (kit.split), at its own level, into vbuf (int16 scale); the engine's channels stay
-  // silent (no LXR voices) and _render mixes the sounds itself: each at its own pan and sends, ducked (all but the kick)
+  // each 808 sound renders on its own (kit.split), at its own level, into vbuf (int16 scale), and _render mixes them: each at its own pan and sends, ducked (all but the kick)
   // and turned down with its track (sw, the rush's swell; its channel for the meters and mutes)
-  render808(out) {
+  render808() {
     const K = this.k808, B = this.b808, V = this.vbuf;
     for (const id in B) B[id].fill(0);
-    for (let c = 0; c < 6; c++) out[c].fill(0);
     K.render(this.mix808, 64);
     const g = TR808.VOLT_SCALE * G808 * 32768;
     for (const id in B) {
@@ -464,12 +447,12 @@ class Player {
   }
   // a sound's track: the grid's lanes put each on its own (BUS808), the generator's tracks one each
   track808(id) { return !this.lanes && this.t808.includes(id) ? this.t808.indexOf(id) : BUS808[id]; }
-  clickAt(hi) { this.clk = { n: 0, ph: 0, w: 2 * Math.PI * (hi ? 1760 : 880) / LXR.REAL_FS }; }
+  clickAt(hi) { this.clk = { n: 0, ph: 0, w: 2 * Math.PI * (hi ? 1760 : 880) / RATE }; }
   _render(dst) {
     const rc = this.rec;
     if (!this.playing && rc && rc.count === 'run') {
       // a count-in from stop keeps its own time, then starts the transport at bar 1 for the take
-      const len = LXR.REAL_FS * 60 / this.bpm / 4;
+      const len = RATE * 60 / this.bpm / 4;
       while (this.toNext <= 0 && !this.playing) {
         if (this.cntStep === 16) {
           rc.count = 'end'; this.playing = true; this.step = 0; this.bar = 0; this.queue = []; this.fresh = true;
@@ -491,7 +474,7 @@ class Player {
           if (this.rec && r.loop && r.on) this.events.push({ type: 'rec', state: 'bar', done: r.done });
         }
         if (this.rec && this.rec.count === 'run' && this.step % 4 === 0) this.clickAt(this.step === 0);
-        const len = LXR.REAL_FS * 60 / this.bpm / 4;
+        const len = RATE * 60 / this.bpm / 4;
         // on starting, this step's own hits; after that each tick books the next step's, a step ahead,
         // so a track pushed early can still come in before its grid time
         if (this.fresh) { this.fresh = false; this.schedule(this.step, this.bar, this.toNext); }
@@ -511,10 +494,10 @@ class Player {
     // closer than 256 samples (4 blocks), so at fast tempos the top speed is held back rather than smeared by the blocks
     const S = this.rs;
     if (this.playing && this.patternOn && this.rush > S.p32) {
-      const len = LXR.REAL_FS * 60 / this.bpm / 4, target = Math.min(1 + (this.rush - S.p32) * (S.top - 1) / (100 - S.p32), Math.log2(len / 256));
+      const len = RATE * 60 / this.bpm / 4, target = Math.min(1 + (this.rush - S.p32) * (S.top - 1) / (100 - S.p32), Math.log2(len / 256));
       // it starts in step with the 32nd roll it takes over from (the next step starts toNext + 64 samples from this block)
       if (this.rushPh === null) { this.rushLog = target; this.rushPh = (2 * (1 - (this.toNext + 64) / len)) % 1; }
-      else this.rushLog += (target - this.rushLog) * (1 - Math.exp(-64 / (S.rollMs / 1000 * LXR.REAL_FS)));
+      else this.rushLog += (target - this.rushLog) * (1 - Math.exp(-64 / (S.rollMs / 1000 * RATE)));
       const rate = Math.min(Math.pow(2, this.rushLog), len / 256), d = rate * 64 / len;
       const sw = 0.6 + 0.4 * (this.rush - S.start) / (100 - S.start);
       for (let k = Math.floor(this.rushPh) + 1; k <= this.rushPh + d; k++) {
@@ -536,38 +519,20 @@ class Player {
       this.queue = keep;
     }
     this.clock += 64;
-    // (the LXR drum voices are never heard here, so they aren't synthesised: their channels carry the 808 sounds)
-    const out = this.e.renderBlock(false), e = this.e;
-    if (this.k808) this.render808(out); else for (let c = 0; c < 6; c++) out[c].fill(0);
-    const pans = [e.drums[0], e.drums[1], e.drums[2], e.snare, e.cymbal, e.hat];
+    if (this.k808) this.render808();
     const [L, R] = dst;
     L.fill(0); R.fill(0);
-    // sidechain: follow drum 1's level (instant attack, set release) and turn the rest down
-    const M = this.master, k = out[0];
-    let pk = 0;
-    if (this.k808) pk = this.vpk.bd * this.gainTo[this.track808('bd')]; // (the kick keys it)
-    else for (let i = 0; i < 64; i++) pk = Math.max(pk, Math.abs(k[i]));
-    pk = pk / 32768 * (this.k808 ? 1 : this.gainTo[0]);
-    this.duckEnv = Math.max(pk, this.duckEnv * Math.exp(-64000 / (M.duckRelease * LXR.REAL_FS)));
+    // sidechain: follow the kick's level (instant attack, set release) and turn the rest down
+    const M = this.master;
+    const pk = this.k808 ? (this.vpk.bd || 0) * this.gainTo[this.track808('bd')] / 32768 : 0;
+    this.duckEnv = Math.max(pk, this.duckEnv * Math.exp(-64000 / (M.duckRelease * RATE)));
     const duck0 = this.duckAt, duck1 = 1 - (M.duckOn ? M.duck : 0) * Math.min(1, this.duckEnv / 0.3);
     this.duckAt = duck1; this.duckMin = Math.min(this.duckMin, duck1);
-    // with the spacer on, the other voices mix apart from drum 1 first, so it can cut them
+    // with the spacer on, the other sounds mix apart from the kick first, so it can cut them
     const sp = M.duckOn && M.space > 0, XL = sp ? this.spL : L, XR = sp ? this.spR : R;
     if (sp) { XL.fill(0); XR.fill(0); } else if (this.spOn) { this.spS.fill(0); this.spEnv.fill(0); this.spG.fill(1); }
     this.spOn = sp;
-    for (let n = 0; n < 6; n++) {
-      // accent gain, ramped over the block, and the duck on every voice but drum 1
-      const d0 = n ? duck0 : 1, d1 = n ? duck1 : 1;
-      const g0 = this.gain[n] * d0, g1 = this.gainTo[n] * d1, dg = (g1 - g0) / 64;
-      // every voice reaches the outputs (no echo since 0.17.0: the firmware's FX bus isn't run)
-      const pl = pans[n].triggeredPanL / 32768, pr = pans[n].triggeredPanR / 32768;
-      const o = out[n];
-      let lv = 0;
-      const OL = n ? XL : L, OR = n ? XR : R;
-      for (let i = 0; i < 64; i++) { const v = o[i] * (g0 + dg * i); OL[i] += v * pl; OR[i] += v * pr; const a = v < 0 ? -v : v; if (a > lv) lv = a; }
-      lv *= Math.max(pl, pr); if (lv > this.lvl[n]) this.lvl[n] = lv;
-      this.gain[n] = this.gainTo[n];
-    }
+    for (let n = 0; n < 6; n++) this.gain[n] = this.gainTo[n];
     // the 808 sounds: each at its pan into the mix (the kick with drum 1, the rest ducked)
     if (this.k808) {
       for (const id in this.vbuf) {
@@ -600,16 +565,9 @@ class Player {
     // with duck fx on, the reverb's return is ducked too (all of them, drum 1's sends included), ramped over the block
     const fd0 = M.duckFx ? duck0 : 1, fdd = M.duckFx ? (duck1 - duck0) / 64 : 0;
     // the reverb's bus: each voice panned in at its send
-    for (const [bus, sends, mk] of [[this.verb, this.sendR, VERB_MAKEUP]]) {
+    for (const [bus, mk] of [[this.verb, VERB_MAKEUP]]) {
       const bi = this.busIn; bi.fill(0);
       let any = false;
-      for (let n = 0; n < 6; n++) {
-        const g = sends[n] * this.gainTo[n] * (n ? duck1 : 1);
-        if (!g) continue;
-        any = true;
-        const o = out[n], pl = pans[n].triggeredPanL * g, pr = pans[n].triggeredPanR * g;
-        for (let i = 0; i < 64; i++) { bi[2 * i] += o[i] * pl; bi[2 * i + 1] += o[i] * pr; }
-      }
       // (and each 808 sound at its reverb send)
       if (this.k808) for (const id in this.vbuf) {
         const M8 = this.vmix[id]; if (!M8.verb || !this.vpk[id]) continue;
@@ -617,7 +575,7 @@ class Player {
         const b = this.vbuf[id], g = M8.verb * this.gainTo[Math.min(this.track808(id), 5)] * (id === 'bd' ? 1 : duck1), pl = M8.pl * g, pr = M8.pr * g;
         for (let i = 0; i < 64; i++) { bi[2 * i] += b[i] * pl; bi[2 * i + 1] += b[i] * pr; }
       }
-      // the convolution reverb takes the bus in mono (as the firmware's reverb did) and adds its stereo wet into the mix
+      // the convolution reverb takes the bus in mono and adds its stereo wet into the mix
       const vi = this.verbIn;
       if (any) for (let i = 0; i < 64; i++) vi[i] = (bi[2 * i] + bi[2 * i + 1]) / 65536; else vi.fill(0);
       bus.bpm = this.bpm; bus.process(vi, L, R, mk * fd0, mk * (fd0 + fdd * 64));
@@ -634,8 +592,8 @@ class Player {
         g += (to - g) * 0.003; if (Math.abs(to - g) < 1e-4) g = to;
         let c = 0, k = this.clk;
         if (k) {
-          c = 0.35 * Math.sin(k.ph) * Math.min(1, k.n / 48) * Math.exp(-k.n / (0.04 * LXR.REAL_FS));
-          k.ph += k.w; if (++k.n > 0.15 * LXR.REAL_FS) this.clk = k = null;
+          c = 0.35 * Math.sin(k.ph) * Math.min(1, k.n / 48) * Math.exp(-k.n / (0.04 * RATE));
+          k.ph += k.w; if (++k.n > 0.15 * RATE) this.clk = k = null;
         }
         L[i] = L[i] * g + c; R[i] = R[i] * g + c;
       }
@@ -648,7 +606,7 @@ class Player {
   // rush is back at the start or under and the cutoff has settled at 30 Hz it
   // fades out, then turns off and clears its state
   highPass(L, R) {
-    const FS = LXR.REAL_FS, rs = this.rs, lo = Math.log(30), up = this.rush > rs.hp;
+    const FS = RATE, rs = this.rs, lo = Math.log(30), up = this.rush > rs.hp;
     const target = up ? lo + Math.log(rs.hpTop / 30) * Math.min(1, (this.rush - rs.hp) / (100 - rs.hp)) : lo;
     if (!this.hpOn) { this.hpOn = true; this.hpLog = lo; this.hpMix = 0; this.hpS.fill(0); this.hpG = Math.tan(Math.PI * 30 / FS); }
     this.hpLog += (target - this.hpLog) * (1 - Math.exp(-64 / (rs.hpMs / 1000 * FS)));

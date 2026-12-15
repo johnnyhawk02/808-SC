@@ -159,10 +159,9 @@ function mFader(box, label, { min, max, step = 1, get, set, show, dflt, travel =
 const mDrawAll = () => mDraws.forEach((d) => d());
 perfDraws.push(mDrawAll);
 // a preset load rebuilds the master section; the sliders follow
-// (the undo for pattern and crossfeed, which the desktop's undo doesn't cover: a function that puts them back;
-// a preset load clears it, as it clears the desktop's)
+// (undo: a function that puts back what the last randomise changed; a preset load clears it)
 let mUndoFn = null;
-const mUndo = () => { document.querySelectorAll('[data-m-undo]').forEach((b) => { b.disabled = !mUndoFn && $('undo').disabled; }); };
+const mUndo = () => { document.querySelectorAll('[data-m-undo]').forEach((b) => { b.disabled = !mUndoFn; }); };
 const mBuildMaster = buildMaster;
 buildMaster = function () { mBuildMaster(); mUndoFn = null; mUndo(); mDrawAll(); };
 

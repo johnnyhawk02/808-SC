@@ -653,7 +653,6 @@ body { padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-i
   [data-m-panel="fx"] .m-fx-row:nth-child(2) { border-left: var(--rule); }
   [data-m-panel="fx"] .m-fx-row.m-fx-slot { display: grid; border-top: var(--rule); padding-top: 8px; }
   [data-m-panel="fx"] .m-fx-empty { border: 1px dashed var(--ghost); border-radius: 4px; display: grid; place-items: center; color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; }
-  #m [data-m-panel="fx"] #m-fx-echo > .m-vf:first-child, #m [data-m-panel="fx"] #m-fx-ring > .m-vf:first-child { display: none; }
   #m-fx-echo { grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 0; }
   #m-fx-ring { grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 0; }
   .m-fx-slot { display: none; }

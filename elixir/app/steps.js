@@ -58,7 +58,7 @@ for (let i = 0; i < 17; i++) gridEl.appendChild(document.createElement('span'));
 TRACKS.forEach((t, r) => {
   const name = document.createElement('button');
   name.className = 'row-name' + (r === track ? ' active' : ''); name.type = 'button'; name.textContent = t.name;
-  name.addEventListener('click', () => { selectTrack(r); setTab('sound'); });
+  name.addEventListener('click', () => selectTrack(r));
   gridEl.appendChild(name);
   cells[r] = [];
   for (let s = 0; s < 16; s++) {

@@ -16,8 +16,8 @@ mFader($('m-beat-faders'), 'velocity', { ...pf('vel'), show: (v) => `${v}` });
 mFader($('m-beat-faders'), 'groove', { ...pf('groove'), show: () => perfText('groove').replace(' ', '\n') });
 mFader($('m-beat-faders'), 'depth', { ...pf('depth'), show: (v) => `${v}%` });
 mFader($('m-beat-faders'), 'accent', { ...pf('accent'), show: (v) => `+${v} dB` });
-// ---- the perf page's own controls: tempo, the sidechain, the sound macros and crossfeed. They live in a hidden box;
-// the page shows twelve assignable slots (below, after the x/y page's lists), these seven by default ----
+// ---- the perf page's own controls: tempo and the sidechain. They live in a hidden box;
+// the page shows twelve assignable slots (below, after the x/y page's lists) ----
 mFader($('m-perf-src'), 'tempo', { ...pf('tempo'), show: () => `${perf.tempo}\nbpm`, travel: 2 });
 // the drum 1 sidechain duck: above 0 it switches the sidechain on
 const setDuck = (v) => {
@@ -26,19 +26,6 @@ const setDuck = (v) => {
 };
 const duckFader = { min: 0, max: 100, get: () => (master.duckOn ? Math.round(master.duck * 100) : 0), set: setDuck, show: (v) => (v ? v + '%' : 'off'), dflt: Math.round(MASTER0.duck * 100) };
 mFader($('m-perf-src'), 'sidechain', duckFader);
-// the sound macros, as on the desktop's pattern card: 100 (pitch 24) is the middle, the sound as it is
-for (const [m, label] of [['pitch', 'pitch'], ['decay', 'decay'], ['filter', 'filter'], ['fm', 'fm']]) {
-  const pitch = m === 'pitch';
-  // pitch is free: hundredths of a semitone, over twice the track's height
-  mFader($('m-perf-src'), label, { min: 0, max: pitch ? 48 : 200, step: pitch ? 0.01 : 1, travel: pitch ? 2 : 1, get: () => macro[m], set: (v) => { setMacro(m, v); drawMacros(); },
-    show: (v) => (pitch ? (Math.abs(v - 24) < 0.005 ? '0 st' : (v > 24 ? '+' : '−') + Math.abs(v - 24).toFixed(2) + '\nst') : (v === 100 ? '0%' : (v > 100 ? '+' : '−') + Math.abs(v - 100) + '%')),
-    dflt: MACRO0[m] });
-}
-const mDrawMacros = drawMacros;
-drawMacros = function () { mDrawMacros(); mDrawAll(); };
-// crossfeed depth: how much of the crossfeed patchbay is heard (the desktop's depth control); presets keep it
-const mXDepth = (v) => { $('xdepth').value = v; $('xdepth').dispatchEvent(new Event('input')); };
-mFader($('m-perf-src'), 'crossfeed', { min: 0, max: 100, get: () => Number($('xdepth').value), set: mXDepth, show: (v) => (v ? v + '%' : 'off'), dflt: 100 });
 
 // ---- sidechain faders ----
 const mMaster = (box, label, key, lo, hi, step, show) => mFader(box, label, { min: lo, max: hi, step, get: () => master[key],
@@ -56,34 +43,12 @@ duckVu.set = (db) => {
 };
 
 // ---- randomisers ----
-// undo takes back the last randomise: the sound for everything and kit (the desktop's undo), the pattern for pattern,
-// the patch for crossfeed
-// everything loads a new kit, which clears the desktop's undo, so it keeps its own: the whole sound and song as they
-// were (as a preset would save them), put back by loading that
-$('m-everything').addEventListener('click', () => {
-  const was = { name: '', kit: Uint8Array.from(values), xm: { amt: xm.amt.slice(), target: xm.target.slice() }, fx: mix.fx.slice(),
-    fx3: fx3Snapshot(), dpos: delayPos, song: songSnapshot(), userSamples: 0 };
-  $('new-kit').click();
-  mUndoFn = () => { useKit(was); useSong(was.song, false); initValues.set(was.kit); setDirty(true); };
-  mUndo();
-});
-// kit: every drum voice from a random built-in kit; the pattern, mixer and FX stay
-$('m-kit').addEventListener('click', () => { mUndoFn = null; $('rand-all').click(); });
-// alter: every drum's current sound varied by 10% (the desktop's alter is 5%), which undo takes back
-$('m-alter').addEventListener('click', async () => {
-  mUndoFn = null; await startAudio();
-  randChange(() => { for (let v = 0; v < 6; v++) { delete homes[v]; randomiseVoice(v, RAND.alter.amount / 100); delete homes[v]; } });
-});
-// crossfeed: a new 6 x 6 patch (the desktop's crossfeed randomiser), which undo takes back
-$('m-xrand').addEventListener('click', async () => {
-  await startAudio();
-  const was = { amt: xm.amt.slice(), target: xm.target.slice() };
-  $('xrand').click();
-  undoValues = null; $('undo').disabled = true;
-  mUndoFn = () => {
-    xm.amt.splice(0, 36, ...was.amt); xm.target.splice(0, 6, ...was.target);
-    xSelects.forEach((s, d) => { s.value = xm.target[d]; }); xcells.forEach((d) => d()); sendX(); setDirty(true);
-  };
+// undo takes back the last randomise: everything puts back the reverb and song as they were (as a preset would save
+// them), pattern the pattern's dials, random fx and alter fx the reverb's settings
+$('m-everything').addEventListener('click', async () => {
+  const was = { name: '', fx3: fx3Snapshot(), song: songSnapshot() };
+  await randomEverything();
+  mUndoFn = () => { useKit(was); useSong(was.song, false); setDirty(true); };
   mUndo();
 });
 // pattern: style, beat, energy, fills, groove and its depth rolled; the sound, tempo, rush, mixer and FX stay
@@ -102,17 +67,10 @@ const mRandPattern = async () => {
   const style = P.genre ? styles[mRnd(styles.length)] : styleIdx;
   mPatSet({ style, beat: mRnd(STYLES[style].grooves.length), energy: rRange(P.energyLo, P.energyHi), fills: rRange(P.fillsLo, P.fillsHi),
     type: P.groove ? GROOVE_TYPES[mRnd(GROOVE_TYPES.length)].name : groove.type, depth: P.groove ? rRange(P.depthLo, P.depthHi) : groove.depth });
-  undoValues = null; $('undo').disabled = true; mUndoFn = () => mPatSet(was); mUndo();
+  mUndoFn = () => mPatSet(was); mUndo();
 };
 $('m-pattern').addEventListener('click', mRandPattern);
 document.querySelectorAll('[data-m-undo]').forEach((b) => b.addEventListener('click', () => {
-  if (mUndoFn) { const fn = mUndoFn; mUndoFn = null; fn(); mUndo(); } else $('undo').click();
+  if (mUndoFn) { const fn = mUndoFn; mUndoFn = null; fn(); mUndo(); }
 }));
-new MutationObserver(mUndo).observe($('undo'), { attributes: true, attributeFilter: ['disabled'] });
-
-// (Elixir 808: no voice page; the 808 page, app/tr808.js, has each voice's knobs)
-const mPct = (v) => (v ? Math.round(v) + '%' : 'off');
-// the same send on every drum (the mixer's per-drum sends, all at once); an echo send routes the drum to the echo bus
-const mAllSend = (k) => ({ min: 0, max: 100, get: () => Math.max(...mix[k]), show: (v) => `send ${mPct(v)}`,
-  set: (v) => { mix[k].fill(v); if (k === 'fx') fxButtons.forEach((b) => b()); sendMix(); } });
 

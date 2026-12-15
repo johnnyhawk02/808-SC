@@ -7,10 +7,9 @@ function send(m) { if (barSync) m = { type: 'atBar', m }; if (node) node.port.po
 async function startAudio() {
   if (ctx) { if (ctx.state === 'suspended') await ctx.resume(); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const kitMsg = { type: 'kit', values: effValues() };
   try {
     const src = document.getElementById('engine').textContent + document.getElementById('player').textContent + `
-      registerProcessor('lxr', class extends AudioWorkletProcessor {
+      registerProcessor('engine', class extends AudioWorkletProcessor {
         constructor() { super({ numberOfInputs: 0 }); this.p = new Player(sampleRate); this.port.onmessage = (e) => this.p.msg(e.data); this.busy = 0; this.frames = 0; }
         process(_, outputs) { const o = outputs[0], t0 = Date.now(); this.p.process(o[0], o[1] || o[0]);
           // the DSP load: render time over the audio's own time, sent every ~0.5 s (the CPU readout by the model switch)
@@ -20,7 +19,7 @@ async function startAudio() {
       });`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     await ctx.audioWorklet.addModule(url);
-    node = new AudioWorkletNode(ctx, 'lxr', { numberOfInputs: 0, outputChannelCount: [2] });
+    node = new AudioWorkletNode(ctx, 'engine', { numberOfInputs: 0, outputChannelCount: [2] });
     node.port.onmessage = (e) => onEvent(e.data);
     node.connect(ctx.destination);
   } catch (err) {
@@ -38,7 +37,6 @@ async function startAudio() {
     };
     sp.connect(ctx.destination);
   }
-  send(kitMsg);
   sendSeq();
   while (pending.length) send(pending.shift());
 }

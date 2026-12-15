@@ -5,9 +5,8 @@
 const SLOT_KEY = 'elixir808-perfmap3';
 try { localStorage.removeItem('elixir808-perfmap'); localStorage.removeItem('elixir808-perfmap2'); } catch (e) {}
 // the defaults, four a row: the perform controls and energy, then the best of the beat page
-// (Elixir 808: no LXR sound macros, so the beat page and the two sends fill their places)
 const SLOT0 = [['perf', 'perf', 'tempo'], ['perf', 'perf', 'sidechain'], ['beat', 'beat', 'energy'], ['beat', 'beat', 'velocity'],
-  ['beat', 'beat', 'groove'], ['beat', 'beat', 'accent'], ['fx', 'reverb', 'send'], ['fx', 'reverb', 'length'],
+  ['beat', 'beat', 'groove'], ['beat', 'beat', 'accent'], ['fx', 'reverb', 'tone'], ['fx', 'reverb', 'length'],
   ['beat', 'beat', 'genre'], ['beat', 'beat', 'beat'], ['beat', 'beat', 'fills'], ['beat', 'beat', 'depth']];
 let mSlots = (() => { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY)); return Array.isArray(v) && v.length >= 7 ? v : null; } catch (e) { return null; } })() || SLOT0.map((x) => x.slice());
 while (mSlots.length < SLOT0.length) mSlots.push(SLOT0[mSlots.length].slice());
@@ -24,7 +23,7 @@ function mSlot(i) {
   const [pl, g] = mSlots[i], dr = XN.indexOf(pl), grp = { distortion: 'dist', compressor: 'comp', sidechain: 'side' }[g] || g.split(' ')[0];
   const label = dr >= 0 ? `${['dr1', 'dr2', 'dr3', 'sn', 'cy', 'hh'][dr]} ${A.label}` : ['fx', 'mix', 'master'].includes(pl) && !A.label.includes(' ') ? `${grp} ${A.label}` : A.label;
   const draw = mFader(box, label, fd ? { min: fd.min, max: () => fd.hiOf(), step: fd.step, get: fd.get, set: (v) => { fd.put(v); mDrawAll(); }, show: fd.show, dflt: fd.dflt, knob: true }
-    : { min: A.min, max: A.max, get: A.get, set: (v) => { A.set(v); mDrawAll(); setDirty(true); }, show: String, dflt: () => initValues[A.par], knob: true });
+    : { min: A.min, max: A.max, get: A.get, set: (v) => { A.set(v); mDrawAll(); setDirty(true); }, show: String, dflt: A.min, knob: true });
   const el = mFaders[mFaders.length - 1].el;
   el.dataset.slot = i; mFaders[mFaders.length - 1].key = `m-faders:slot${i}`;
   el.dataset.full = label; mFitLabel(el);

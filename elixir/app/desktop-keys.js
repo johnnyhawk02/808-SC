@@ -2,7 +2,7 @@
 // hidden desktop panels' own keys (space and 1..7 sound a drum, r randomises) never fire; typing in a box, and keys
 // with cmd, ctrl or alt, are left alone ----
 // (1..8 the grid's eight patterns; enter records, l records a loop even where rec is set to free; the
-// letter rows are the mutes: z..n the drums, q..y their reverb sends)
+// bottom letter row is the mutes: z..n the drums)
 // (Elixir 808: 1..8 pick the grid's patterns, so the randomisers have no keys)
 const KEYS = { ' ': 'm-play', Enter: 'm-rec', l: 'm-loop', u: 'm-undo' };
 // (the open pop-up, if any: Escape presses its done button; on the laptop the step sequencer is a strip under the knobs,
@@ -25,8 +25,6 @@ addEventListener('keydown', (e) => {
   else if (KEYS[k]) { e.preventDefault(); const b = $(KEYS[k]); if (!b.disabled) b.click(); }
   else if (k === 'm') { e.preventDefault(); $('m-nextbar').click(); }
   else if (MUTE_KEYS.includes(k)) { e.preventDefault(); mMuteToggle(MUTE_KEYS.indexOf(k)); }
-  else if (SEND_KEYS.fx.includes(k)) { e.preventDefault(); mSendToggle('fx', SEND_KEYS.fx.indexOf(k)); }
-  else if (SEND_KEYS.ring.includes(k)) { e.preventDefault(); mSendToggle('ring', SEND_KEYS.ring.indexOf(k)); }
   else if (k === 'o') { e.preventDefault(); mTab('presets'); }
   else if (k === '/') { e.preventDefault(); mTab('presets'); $('m-psearch').focus(); }
   else if (k === '?') { e.preventDefault(); $('m-help-open').click(); }

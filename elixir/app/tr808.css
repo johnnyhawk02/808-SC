@@ -43,9 +43,7 @@
 .m-808-status { font-size: 10px; line-height: 1; text-align: center; opacity: .8; white-space: nowrap; overflow: hidden; }
 .m .m-808-revert { min-height: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 10px !important; text-decoration: underline; color: var(--ink); text-transform: uppercase; }
 .m-808-revert[hidden] { display: none; }
-/* ---- no LXR-02 voices: the voice page, crossfeed and the kit, alter and crossfeed randomisers are gone; the 808 page
-   takes the voice page's place ---- */
-#m-kit, #m-alter, #m-xrand { display: none !important; }
+/* ---- the tabs ---- */
 .m > .m-tabs { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 @media (min-width: 1000px) { .m > .m-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 /* (the 808 page hidden: tr808.js, T8_PAGE) */
@@ -330,7 +328,6 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
   .m .m-trans #m-play { grid-column: 1; } .m .m-trans #m-rec { grid-column: 2; }
   .m .m-trans #m-play, .m .m-trans #m-rec { min-height: 40px; padding: 0; justify-self: stretch; }
   /* (the echo's and the reverb's send knobs live on the mix page: hidden here) */
-  #m.m [data-m-panel="fx"] #m-fx-echo > .m-vf:first-child, #m.m [data-m-panel="fx"] #m-fx-ring > .m-vf:first-child { display: none !important; }
   /* control pages: rows as tall as their dials, sections spaced the same everywhere */
   #m-beat-faders { grid-template-rows: auto auto auto auto !important; row-gap: 14px !important; align-content: start; padding-bottom: 22px; }
   #m-beat-faders::after { padding-top: 18px; }
@@ -388,7 +385,6 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
   [data-m-panel="fx"] .m-fx-row + .m-fx-row { border-top: var(--rule); padding-top: 12px; margin-top: 6px; }
   [data-m-panel="fx"] .m-fx-slot { display: none !important; }
   #m-fx-echo, #m-fx-ring { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: none !important; grid-auto-rows: auto; row-gap: 14px; }
-  #m.m #m-fx-echo > .m-vf:first-child, #m.m #m-fx-ring > .m-vf:first-child { display: none !important; }
   .m-comp-card .m-faders { grid-template-rows: none !important; grid-auto-rows: auto; }
   #m.m .m-vf.m-knob { min-height: max-content !important; }
 }
@@ -531,3 +527,7 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
    header and dials keep the left half, packed as before */
 .win [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child { grid-column: 1 / -1; border-left: 0; padding-left: 0; margin-left: 0; }
 .win [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child > * { width: 50%; }
+
+/* the perf page's mute columns: a level meter (no fader) over each mute */
+.m .m-mute-col .m-mute-ro .m-vtrack { border: none; background: none; cursor: default; }
+.m .m-mute-col .m-mute-ro .m-mute-meter { left: calc(50% - 3.5px); }

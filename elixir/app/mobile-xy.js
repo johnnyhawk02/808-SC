@@ -1,20 +1,15 @@
 // ---- the x/y page: two pads, each moving any two parameters. Each axis is picked in two short lists: first where it
-// lives (a drum, perform, fx, mix or master), then the parameter there (a drum's every parameter, grouped as on the
-// voice, or that page's faders), so neither list is long. The picks are kept in this browser ----
+// lives (beat, perform, fx or master), then that page's fader there, so neither list is long. The picks are kept in this browser ----
 const XY_IN = 16; // (the CSS's 16px)
 // the places and their parameters: { name, groups: [[heading, [axis…]]] }, an axis { label, min, max, get, set }
 const XY_PLACES = (() => {
   const nice = (t) => t.toLowerCase().replace(/_/g, ' ');
-  const drums = XN.map((name, v) => ({ name, groups: VOICE_PAGES[v].groups.filter((g) => g.params.length).map((g) => [nice(g.name.replace(/ \(.*\)/, '')),
-    g.params.map(([text, pn]) => { const par = PAR[pn]; return { label: nice(text), min: 0, max: spec(par).max, get: () => values[par], set: (x) => setValue(par, x), par }; })]) }));
   // a page's faders, by their row
   const faders = (rows) => rows.map(([heading, box]) => [heading, mFaders.filter((f) => f.key.startsWith(box + ':')).map((f) => ({ label: f.label, min: f.min, max: f.hiOf(), get: f.get, set: (x) => f.put(x), fd: f }))]);
-  void drums; // (Elixir 808: no LXR drum parameters)
   return [
     { name: 'beat', groups: faders([['beat', 'm-beat-faders'], ['density', 'm-dens-faders']]) },
     { name: 'perf', groups: faders([['perf', 'm-perf-src']]).map(([h, axes]) => [h, axes.filter((a) => ['tempo', 'sidechain'].includes(a.label))]) },
     { name: 'fx', groups: faders([['reverb', 'm-fx-ring']]) },
-    { name: 'mix', groups: faders([['verb send', 'm-mix-ring'], ['pan', 'm-mix-pan'], ['level', 'm-mix-vol']]) },
     { name: 'master', groups: faders([['sidechain', 'm-duck']]) }];
 })();
 // two pads, one above the other, each with its own x and y picks: [pad][axis] = [place, group, item]

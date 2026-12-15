@@ -1,5 +1,5 @@
 // ---- the 808 sounds (the bench's own code, bundled as TR808 by tr808-bundle.mjs) and the 808 page ----
-// No LXR voices: the LXR-02 engine is only the effects and the mix now. The grid's lanes (app/tr808-grid.js) play the
+// The grid's lanes (app/tr808-grid.js) play the
 // sixteen sounds, each on a track of the mixer (app/player.js: BUS808); the generator plays one sound a track (t8.map,
 // the standard kit). Each sound plays as the circuit simulation or as cached hits, with its own knobs; the cache
 // button renders a sound's hits at its current knobs in a worker, as on the bench, kept in this browser (IndexedDB

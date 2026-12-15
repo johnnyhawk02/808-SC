@@ -81,7 +81,7 @@ $('m-psave').addEventListener('click', () => {
 const EDIT_KEY = 'elixir808-factory-edits';
 const mEdits = (() => { try { return JSON.parse(localStorage.getItem(EDIT_KEY)) || {}; } catch (e) { return {}; } })();
 kitList.forEach((k, i) => { if (k.builtin && mEdits[k.name]) { const q = toCurrent(mEdits[k.name]); if (q) kitList[i] = { ...fromStored(q, { builtin: true }), edited: true }; } });
-const mOverTarget = () => { const k = mPending ? null : kitList[Number($('kit').value)]; return k && (k.saved || k.builtin) && k.kit !== factoryInit ? k : null; };
+const mOverTarget = () => { const k = mPending ? null : kitList[Number($('kit').value)]; return k && (k.saved || k.builtin) && !k.init ? k : null; };
 function mOverDraw() {
   const k = mOverTarget();
   $('m-pover').disabled = !k; $('m-pover').textContent = k ? `save over ${k.name}` : 'save over';
@@ -89,10 +89,10 @@ function mOverDraw() {
 $('m-pover').addEventListener('click', () => {
   const k = mOverTarget();
   if (!k || !confirm(`Save the current sound over ${k.name}?`)) return;
-  Object.assign(k, { kit: Uint8Array.from(values), xm: { amt: xm.amt.slice(), target: xm.target.slice() }, fx: mix.fx.slice(), fx3: fx3Snapshot(), dpos: delayPos, song: songSnapshot(), e808: t8Snapshot() });
+  Object.assign(k, { fx3: fx3Snapshot(), song: songSnapshot(), e808: t8Snapshot() });
   if (k.saved) storePresets();
   else { k.edited = true; mEdits[k.name] = presetData(k); try { localStorage.setItem(EDIT_KEY, JSON.stringify(mEdits)); } catch (e) {} }
-  initValues.set(values); buildKnobs(); setDirty(false);
+  setDirty(false);
   $('m-pnote').textContent = `Saved over ${k.name}.`;
   mDrawPresets();
 });

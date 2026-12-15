@@ -15,7 +15,7 @@ var irSt = null;
 // and, since 0.17.0, a hall, a room, a chamber, a spring and a reverse swell. Each is noise shaped in time and tone
 // (the spring is a loop of dispersing allpasses, the chirp a real spring makes); kept short so the convolution stays cheap
 function irSynth(kind) {
-  const fs = LXR.REAL_FS;
+  const fs = RATE;
   if (kind === 'spring') return irSpring(fs);
   const LEN = { plate: 2.4, gated: 0.32, hall: 3, room: 0.6, chamber: 1.4, reverse: 1.2 };
   const n = Math.round(LEN[kind] * fs), ch = [new Float32Array(n), new Float32Array(n)];
@@ -90,7 +90,7 @@ async function irDbDo(mode, fn) {
   return new Promise((ok, no) => { const tx = db.transaction('irs', mode), r = fn(tx.objectStore('irs')); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); });
 }
 async function irDecode(buf) {
-  const a = await new OfflineAudioContext(2, 1, LXR.REAL_FS).decodeAudioData(buf);
+  const a = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(buf);
   return [a.getChannelData(0), a.numberOfChannels > 1 ? a.getChannelData(1) : a.getChannelData(0)];
 }
 // the IR by name: made here, fetched from irs/ or (user:...) read from this browser

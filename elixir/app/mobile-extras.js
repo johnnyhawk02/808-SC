@@ -17,7 +17,7 @@ const NB_KEY = 'elixir808-nextbar';
 try { $('m-nextbar').checked = localStorage.getItem(NB_KEY) === '1'; } catch (e) {}
 $('m-nextbar').addEventListener('change', () => { try { localStorage.setItem(NB_KEY, $('m-nextbar').checked ? '1' : '0'); } catch (e) {} });
 const mBarBtns = new Set();
-for (const id of ['m-everything', 'm-kit', 'm-alter', 'm-pattern', 'm-xrand', 'm-fx-rand', 'm-fx-alter']) {
+for (const id of ['m-everything', 'm-pattern', 'm-fx-rand', 'm-fx-alter']) {
   // (before the button's own handler: everything it sends, now and in its awaited steps, goes to the bar)
   $(id).addEventListener('click', () => {
     if (!$('m-nextbar').checked || !playing) return;

@@ -1,7 +1,7 @@
 // The built-in beat presets: writes presets/beats.json, which build.mjs bakes into the page.
 //   node presets-src/beats.mjs            (from elixir/)
 // Each beat is a sound (the 808's knobs, its mix strip: level, pan, reverb send), the effects (reverb type and
-// length, distortion, compressor, sidechain), a tempo and groove, and five patterns:
+// length, sidechain), a tempo and groove, and five patterns:
 //   1 main, 2 variation, 3 main with a fill on its last beat, 4 breakdown (no kick), 5 intro (kick and hats)
 // A lane is written as steps: '.' off, 'x' on, 'X' accent; 16 characters a bar, up to 4 bars.
 // Knobs other than level, snap and accent are baked into cached hits, so a preset that moves them makes new hits for
@@ -62,7 +62,7 @@ beat({ name: 'Golden Era', bpm: 94, groove: ['swing 62', 90], ir: 'small-church'
   A: { bd: 'X.........X..x..', sd: '....X.......X...', cp: '....x.......x...', ch: 'x.xxx.xxx.xxx.xx' },
   B: { bd: 'X.x.......X.x...', sd: '....X.......X...', cp: '....x.......x...', ch: 'x.xxx.xxx.xxx.xx', oh: '......x.........' } });
 beat({ name: 'Lo-fi Drift', bpm: 78, groove: ['drunk', 70], ir: 'living-room', len: 80, fill: 'none', kn: { sd: { tone: 0.25, decay: 0.35 }, ch: { tone: 0.3 } },
-  mix: { sd: [96, 63, 22], ch: [78, 70, 8], rs: [86, 74, 20] }, comp: { thresh: -18, ratio: 4 },
+  mix: { sd: [96, 63, 22], ch: [78, 70, 8], rs: [86, 74, 20] },
   A: { bd: 'X.......xx......', sd: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.', rs: '..........x.....' },
   B: { bd: 'X......x..x.....', sd: '....X.......X...', ch: 'x.x.x.x.x.xxx.x.', rs: '..x.......x.....', cl: '......x.......x.' } });
 beat({ name: 'Trap 140', bpm: 140, ir: 'hall', len: 60, fill: 'none', kn: { bd: { decay: 1, pitch: 0.35, tone: 0.3 } },
@@ -79,15 +79,15 @@ beat({ name: 'New Jack', bpm: 104, groove: ['swing 62', 100], ir: 'gated', len: 
   mix: { sd: [110, 63, 30], cp: [100, 63, 24] },
   A: { bd: 'X..x..x...X.....', sd: '....X.......X...', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx' },
   B: { bd: 'X..x..x...X..x..', sd: '....X.......X..x', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', ma: '..x...x...x...x.' } });
-beat({ name: 'Crunk Stomp', bpm: 76, ir: 'club-hall', len: 70, fill: 'cp', dist: [20, 0], kn: { bd: { decay: 0.9, pitch: 0.4 } },
+beat({ name: 'Crunk Stomp', bpm: 76, ir: 'club-hall', len: 70, fill: 'cp', kn: { bd: { decay: 0.9, pitch: 0.4 } },
   A: { bd: 'X.....X...X.....', cp: '....X.......X...', sd: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.', oh: '..............x.' },
   B: { bd: 'X.x...X...X.x...', cp: '....X.......X...', sd: '....X.......X..x', ch: 'xxxxxxxxxxxxxxxx', cb: 'x.....x.....x...' } });
-beat({ name: 'Phonk Cowbell', bpm: 128, ir: 'room', len: 40, fill: 'none', dist: [30, 2], kn: { cb: { decay: 0.7, pitch: 0.55 }, bd: { decay: 0.9 } },
+beat({ name: 'Phonk Cowbell', bpm: 128, ir: 'room', len: 40, fill: 'none', kn: { cb: { decay: 0.7, pitch: 0.55 }, bd: { decay: 0.9 } },
   mix: { cb: [104, 63, 10] }, duck: 0.35,
   A: { bd: 'X.....x...X.....', cp: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.', cb: 'X..x..x.X..x..x.' },
   B: { bd: 'X.....x...X..x..', cp: '....X.......X...', ch: 'xxxxxxxxxxxxxxxx', cb: 'X..x..x.X..x.x.x', oh: '..x.......x.....' } });
 beat({ name: 'Trip Hop Haze', bpm: 84, groove: ['laid back', 80], ir: 'hall', len: 110, fill: 'none', kn: { sd: { tone: 0.3, decay: 0.7 }, bd: { decay: 0.7, tone: 0.3 } },
-  mix: { sd: [104, 63, 40], rs: [90, 80, 40], ch: [80, 66, 10] }, comp: { thresh: -20, ratio: 4 },
+  mix: { sd: [104, 63, 40], rs: [90, 80, 40], ch: [80, 66, 10] },
   A: { bd: 'X.......x.x.....', sd: '....X.......X...', ch: 'x...x...x...x...', rs: '.........x......' },
   B: { bd: 'X......xx.......', sd: '....X.......X..x', ch: 'x.x.x...x.x.x...', ma: '..x...x...x...x.' } });
 beat({ name: 'Bounce NOLA', bpm: 100, ir: 'room', len: 50, fill: 'sd',
@@ -110,11 +110,11 @@ beat({ name: 'Hip House', bpm: 122, ir: 'room', len: 50, fill: 'sd',
 beat({ name: 'Tribal House', bpm: 125, groove: ['swing 54', 100], ir: 'room', len: 70, fill: 'toms', duck: 0.4,
   A: { bd: 'X...X...X...X...', lt: '...x.....x...x..', mt: '.x.....x....x...', lc: 'x..x..x...x..x..', hc: '..x...x...x...x.', ch: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X...X...X...X...', lt: '...x..x..x...x..', ht: '.x.....x.....x..', lc: 'x..x..x...x..x..', hc: '..x.x.x...x.x.x.', cp: '....X.......X...', oh: '..x...x...x...x.' } });
-beat({ name: 'Techno Rumble', bpm: 132, ir: 'hall', len: 90, fill: 'none', dist: [25, 0], kn: { bd: { decay: 0.85, pitch: 0.35 } },
-  mix: { bd: [124, 63, 22] }, duck: 0.5, comp: { thresh: -14, ratio: 4 },
+beat({ name: 'Techno Rumble', bpm: 132, ir: 'hall', len: 90, fill: 'none', kn: { bd: { decay: 0.85, pitch: 0.35 } },
+  mix: { bd: [124, 63, 22] }, duck: 0.5,
   A: { bd: 'X...X...X...X...', ch: '..x...x...x...x.', rs: 'x..x..x...x..x..', cp: '....x.......x...' },
   B: { bd: 'X...X...X...X...', ch: 'x.x.x.x.x.x.x.x.', oh: '..x...x...x...x.', rs: 'x..x..x...x..x..', cp: '....x.......x...', cy: 'X...............' } });
-beat({ name: 'Warehouse', bpm: 130, ir: 'car-park', len: 80, fill: 'cp', dist: [35, 2], duck: 0.4,
+beat({ name: 'Warehouse', bpm: 130, ir: 'car-park', len: 80, fill: 'cp', duck: 0.4,
   A: { bd: 'X...X...X...X...', cp: '....X.......X...', oh: '..x...x...x...x.', ch: 'xxxxxxxxxxxxxxxx', cb: '..x.....x....x..' },
   B: { bd: 'X...X...X...X.x.', cp: '....X.......X..x', oh: '..x...x...x...x.', ch: 'xxxxxxxxxxxxxxxx', cl: 'x..x..x..x..x...' } });
 beat({ name: 'Detroit 125', bpm: 125, ir: 'plate', len: 80, fill: 'cp',
@@ -128,10 +128,10 @@ beat({ name: 'Dub Techno', bpm: 118, ir: 'spring', len: 110, fill: 'none', kn: {
   mix: { rs: [90, 80, 60], cp: [92, 50, 50], oh: [78, 56, 20] }, duck: 0.5,
   A: { bd: 'X...X...X...X...', rs: '......x.......x.', oh: '..x...x...x...x.', ch: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X...X...X...X...', rs: '...x..x.......x.', cp: '..........x.....', oh: '..x...x...x...x.', ch: 'xxxxxxxxxxxxxxxx' } });
-beat({ name: 'Acid Jack', bpm: 128, ir: 'plate', len: 50, fill: 'sd', dist: [20, 1],
+beat({ name: 'Acid Jack', bpm: 128, ir: 'plate', len: 50, fill: 'sd',
   A: { bd: 'X...X...X...X...', sd: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', oh: '..x...x...x...x.', cl: '..x..x..x..x..x.' },
   B: { bd: 'X...X...X..xX...', sd: '....X.......X...', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', oh: '..x...x...x...x.' } });
-beat({ name: 'Industrial', bpm: 112, ir: 'rail-tunnel', len: 100, fill: 'toms', dist: [55, 1], comp: { thresh: -16, ratio: 6 },
+beat({ name: 'Industrial', bpm: 112, ir: 'rail-tunnel', len: 100, fill: 'toms',
   kn: { sd: { snappy: 0.9, tone: 0.7 } },
   A: { bd: 'X.....X.X.......', sd: '....X.......X...', cp: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.', cb: 'x...x...x...x...' },
   B: { bd: 'X.....X.X.....x.', sd: '....X.......X.xx', cp: '....X.......X...', ch: 'xxxxxxxxxxxxxxxx', lt: 'x.......x.......' } });
@@ -145,7 +145,7 @@ beat({ name: 'UK Funky', bpm: 130, ir: 'room', len: 60, fill: 'toms', duck: 0.35
 beat({ name: 'Breaks 135', bpm: 135, ir: 'chamber', len: 60, fill: 'sd', kn: { sd: { snappy: 0.7 } },
   A: { bd: 'X.x.......xx....', sd: '....X..x.x..X...', ch: 'x.x.x.x.x.x.x.x.', oh: '..............x.' },
   B: { bd: 'X.x.......x.....', sd: '....X..x.x..X..x', ch: 'x.x.x.x.x.x.x.x.', cy: 'X...............', rs: '.....x.......x..' } });
-beat({ name: 'Big Beat', bpm: 120, ir: 'hall', len: 70, fill: 'toms', dist: [35, 0], comp: { thresh: -16, ratio: 5 },
+beat({ name: 'Big Beat', bpm: 120, ir: 'hall', len: 70, fill: 'toms',
   A: { bd: 'X.....x...X.....', sd: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', oh: '......x.........' },
   B: { bd: 'X.....x...X.x...', sd: '....X..x....X...', ch: 'x.xxx.xxx.xxx.xx', oh: '......x.......x.', cy: 'X...............' } });
 beat({ name: 'DnB Roller', bpm: 172, ir: 'plate', len: 60, fill: 'sd', kn: { sd: { snappy: 0.7, tone: 0.6 } },
@@ -176,10 +176,10 @@ beat({ name: 'Cumbia 92', bpm: 92, ir: 'living-room', len: 60, fill: 'toms', kn:
   A: { bd: 'X.......X.......', ma: 'x.xxx.xxx.xxx.xx', lc: '..x.x.....x.x...', hc: 'x.......x.......', cb: '....x.......x...' },
   B: { bd: 'X.......X.......', ma: 'x.xxx.xxx.xxx.xx', lc: '..x.x.x...x.x.x.', hc: 'x.......x.......', cl: '..x..x....x..x..', rs: '....x.......x...' } });
 beat({ name: 'Bossa Nova', bpm: 132, ir: 'small-church', len: 50, fill: 'none', kn: { rs: { decay: 0.4 } },
-  mix: { bd: [100, 63, 6], rs: [96, 70, 18], ch: [84, 70, 6] }, comp: false, duck: 0,
+  mix: { bd: [100, 63, 6], rs: [96, 70, 18], ch: [84, 70, 6] }, duck: 0,
   A: { bd: 'X..xX..xX..xX..x' + 'X..xX..xX..xX..x', rs: 'x..x..x...x..x..' + '..x..x...x..x...', ch: r('x.x.', 8) },
   B: { bd: 'X..xX..xX..xX..x' + 'X..xX..xX..xX..x', rs: 'x..x..x...x..x..' + '..x..x...x..x...', ma: r('xxxx', 8), cy: r('x.x.', 8) } });
-beat({ name: 'Baile Funk', bpm: 130, ir: 'room', len: 40, fill: 'cp', dist: [20, 2], kn: { bd: { decay: 0.8 } },
+beat({ name: 'Baile Funk', bpm: 130, ir: 'room', len: 40, fill: 'cp', kn: { bd: { decay: 0.8 } },
   A: { bd: 'X..x..x...x..x..', cp: '...X..X....X..X.', lc: 'x..x..x.x..x..x.', mt: '..x.......x.....', ch: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X..x..x...x..x..', cp: '...X..X....X..X.', lc: 'x..x..x.x..x..x.', lt: '..x.....x.x.....', ht: '.....x.......x..', ch: 'xxxxxxxxxxxxxxxx' } });
 beat({ name: 'Afrobeats 106', bpm: 106, groove: ['swing 54', 100], ir: 'room', len: 60, fill: 'toms',
@@ -195,7 +195,7 @@ beat({ name: 'Gqom Toms', bpm: 126, ir: 'car-park', len: 80, fill: 'toms', kn: {
 beat({ name: 'Kuduro', bpm: 132, ir: 'room', len: 50, fill: 'toms',
   A: { bd: 'X...X...X...X...', sd: '...x..x....x..x.', ht: '..x.......x.....', mt: '.......x.......x', ch: 'xxxxxxxxxxxxxxxx' },
   B: { bd: 'X...X...X...X...', sd: '...x..x....x..x.', ht: '..x...x...x...x.', lt: '.......x.......x', ch: 'xxxxxxxxxxxxxxxx', cb: 'x...x...x...x...' } });
-beat({ name: 'Samba Sketch', bpm: 100, ir: 'small-church', len: 40, fill: 'toms', comp: false,
+beat({ name: 'Samba Sketch', bpm: 100, ir: 'small-church', len: 40, fill: 'toms',
   A: { bd: 'X..xX..xX..xX..x', lc: '..x...x...x...x.', hc: '...x......x..x..', cb: 'x..x..x.x..x..x.', ma: 'xxxxxxxxxxxxxxxx', rs: '....x.......x...' },
   B: { bd: 'X..xX..xX..xX..x', lc: '..x.x.x...x.x.x.', hc: '...x...x..x..x..', cb: 'x..x..x.x..x..x.', ma: 'xxxxxxxxxxxxxxxx', cl: 'x.x..x.x.x..x.x.' } });
 // == funk, disco, pop ==
@@ -206,7 +206,7 @@ beat({ name: 'Disco 118', bpm: 118, ir: 'plate', len: 80, fill: 'toms',
   A: { bd: 'X...X...X...X...', sd: '....X.......X...', ch: 'x...x...x...x...', oh: '..x...x...x...x.' },
   B: { bd: 'X...X...X...X...', sd: '....X.......X...', cp: '....X.......X...', ch: 'xxxxxxxxxxxxxxxx', oh: '..x...x...x...x.', ma: 'x.xxx.xxx.xxx.xx' } });
 beat({ name: 'Gated 80s', bpm: 118, ir: 'gated', len: 127, fill: 'toms', kn: { sd: { tone: 0.6, snappy: 0.7 } },
-  mix: { sd: [112, 63, 60], lt: [102, 40, 40], mt: [102, 63, 40], ht: [102, 86, 40] }, comp: { thresh: -14, ratio: 4 },
+  mix: { sd: [112, 63, 60], lt: [102, 40, 40], mt: [102, 63, 40], ht: [102, 86, 40] },
   A: { bd: 'X.......X.x.....', sd: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X.......X.x.....', sd: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.', cp: '....x.......x...', cy: 'X...............' } });
 beat({ name: 'Synthwave', bpm: 100, ir: 'hall', len: 110, fill: 'toms', kn: { sd: { decay: 0.7 } },
@@ -217,7 +217,7 @@ beat({ name: 'Synth Pop', bpm: 122, ir: 'plate', len: 90, fill: 'toms', duck: 0.
   A: { bd: 'X...X...X...X...', cp: '....X.......X...', sd: '....x.......x...', ch: 'x.x.x.x.x.x.x.x.', ma: '..x...x...x...x.' },
   B: { bd: 'X...X...X..xX...', cp: '....X.......X...', sd: '....x.......x..x', ch: 'xxxxxxxxxxxxxxxx', cb: '..x.......x.....' } });
 beat({ name: 'Slow Jam', bpm: 68, groove: ['triplet', 80], ir: 'hall', len: 100, fill: 'none', kn: { bd: { decay: 0.8 } },
-  mix: { sd: [100, 63, 40], cp: [96, 63, 36] }, comp: { thresh: -18, ratio: 3 },
+  mix: { sd: [100, 63, 40], cp: [96, 63, 36] },
   A: { bd: 'X......x..x.....', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', oh: '..............x.' },
   B: { bd: 'X......x..x..x..', cp: '....X.......X...', sd: '....x.......x...', ch: 'x.xxx.xxx.xxx.xx', rs: '......x.......x.' } });
 // == fast and odd ==
@@ -230,7 +230,7 @@ beat({ name: 'Jersey Club', bpm: 140, ir: 'room', len: 40, fill: 'none',
 beat({ name: 'Gallop', bpm: 138, groove: ['gallop', 100], ir: 'plate', len: 60, fill: 'toms',
   A: { bd: 'X...X...X...X...', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', oh: '..x...x...x...x.' },
   B: { bd: 'X...X...X...X...', cp: '....X.......X...', ch: 'x.xxx.xxx.xxx.xx', ht: '...x...x...x....', mt: '.x...x...x...x..' } });
-beat({ name: 'Cathedral Pulse', bpm: 70, ir: 'cathedral', len: 120, fill: 'none', comp: false, duck: 0,
+beat({ name: 'Cathedral Pulse', bpm: 70, ir: 'cathedral', len: 120, fill: 'none', duck: 0,
   mix: { bd: [118, 63, 30], sd: [96, 63, 70], cy: [80, 40, 60], rs: [90, 86, 70] },
   A: { bd: 'X.........x.....', sd: '........X.......', rs: '.....x.........x', cy: 'X...............' },
   B: { bd: 'X.........x..x..', sd: '........X.......', rs: '.....x.....x...x', ch: '..x...x...x...x.' } });
@@ -245,11 +245,11 @@ beat({ name: 'Piano Room', bpm: 96, groove: ['laid back', 100], ir: 'inside-pian
 beat({ name: 'Midiverb Funk', bpm: 108, groove: ['push-pull', 100], ir: 'midiverb-ii', len: 90, fill: 'toms',
   A: { bd: 'X..x....X.x.....', sd: '....X.......X...', cp: '....x.......x...', ch: 'x.x.x.x.x.x.x.x.', cb: '......x.......x.' },
   B: { bd: 'X..x....X.x..x..', sd: '....X..x....X...', ch: 'x.xxx.xxx.xxx.xx', oh: '..............x.', cb: '......x.......x.' } });
-beat({ name: 'Wood Shop', bpm: 112, ir: 'wood-shop', len: 70, fill: 'toms', comp: false,
+beat({ name: 'Wood Shop', bpm: 112, ir: 'wood-shop', len: 70, fill: 'toms',
   A: { bd: 'X.......X.......', cl: 'x..x..x...x..x..', rs: '....x.......x...', lc: '..x.....x.x.....', ma: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X.....x.X.......', cl: 'x..x..x...x..x..', rs: '....x.......x...', mc: '..x...x...x.x...', hc: '.x.......x......', ma: 'x.x.x.x.x.x.x.x.' } });
-beat({ name: 'Bedroom Tape', bpm: 86, groove: ['drunk', 100], ir: 'empty-bedroom', len: 70, fill: 'none', dist: [15, 0],
-  kn: { ch: { tone: 0.3 } }, mix: { ch: [80, 66, 10] }, comp: { thresh: -18, ratio: 4 },
+beat({ name: 'Bedroom Tape', bpm: 86, groove: ['drunk', 100], ir: 'empty-bedroom', len: 70, fill: 'none',
+  kn: { ch: { tone: 0.3 } }, mix: { ch: [80, 66, 10] },
   A: { bd: 'X.......x.x.....', sd: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.' },
   B: { bd: 'X.....x...x..x..', sd: '....X.......X.x.', ch: 'x.x.x.x.xxx.x.x.', ma: '..x...x...x...x.' } });
 
@@ -296,12 +296,10 @@ for (const b of B) {
   const s = p.song;
   s.tempo = b.bpm;
   s.groove = { type: b.groove ? b.groove[0] : 'straight', depth: b.groove ? b.groove[1] : 100 };
-  const c = b.comp === false ? { comp: false } : { comp: true, thresh: -12, ratio: 3, ...(b.comp || {}) };
-  s.master = { ...s.master, ...c, duckOn: (b.duck ?? 0.25) > 0, duck: b.duck || 0.25 };
+  s.master = { ...s.master, duckOn: (b.duck ?? 0.25) > 0, duck: b.duck || 0.25 };
   const f = p.fx3.params;
   f.ir = b.ir || 'plate';
   f.verb = { ...f.verb, len: b.len ?? 100 };
-  f.dist = { ...f.dist, mix: b.dist ? b.dist[0] : 0, type: b.dist ? b.dist[1] : 0 };
   const values = {};
   for (const id of IDS) values[id] = { ...KNOBS[id], ...(b.kn?.[id] || {}) };
   for (const id in b.kn || {}) for (const k in b.kn[id]) if (!(k in KNOBS[id])) throw new Error(`${b.name}: ${id} has no knob ${k}`);

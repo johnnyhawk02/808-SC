@@ -3,6 +3,14 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.20.0
+
+- **No LXR code left in the app.** The port of the Erica Synths LXR-02 firmware (its drum engine, wavetables, parameter tables and FX) is deleted, with the LXR-02 kit files that came with it and the tools that checked the port against the firmware. Nothing you hear changes: every sound was already the 808 circuit, and the reverb, sidechain, sequencer and generator are 808 SC's own.
+- Gone with it, because they only ever drove the LXR voices (silent for a while now): the old hidden sound page, scope, crossfeed, sound macros, the kit / alter / crossfeed randomisers, the six old drum channels' level, pan and send controls (and the q to y send-mute keys), and opening or exporting LXR `.SND` kit files.
+- **everything** now rolls the reverb and the pattern (genre, beat, energy, fills, groove, rush voice); its settings page lost the old sound, pan and crossfeed rows. **random fx** and **alter fx** change the reverb's settings.
+- The footer reads "TR-808 circuit drum machine": no GPL line or LXR credit.
+- Presets no longer save the old engine's fields (kit, crossfeed, echo, distortion); old presets still load. The 62 built-in beats are unchanged apart from dropping those dead fields.
+
 ## 0.19.0
 
 - **No more distortion or compressor.** The master inserts (section 3 of fx · master) are gone from the page and from the engine: the mix now runs sidechain, reverb send, out. Presets that set them load fine and simply play without them.

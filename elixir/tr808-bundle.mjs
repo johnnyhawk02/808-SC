@@ -1,6 +1,5 @@
 // Bundles the TR-808 voice code (../dsp and ../voices, the bench's own files, unchanged) into one classic script that
-// defines a global TR808, so it runs in Elixir's AudioWorklet, on the page and in the Cache button's worker, like the
-// LXR engine does. Each ES module becomes a function scope (several files export a `meta`), run in import order.
+// defines a global TR808, so it runs in the AudioWorklet, on the page and in the Cache button's worker. Each ES module becomes a function scope (several files export a `meta`), run in import order.
 //   bundle808() -> source text
 import { readFileSync } from 'node:fs';
 

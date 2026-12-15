@@ -72,13 +72,12 @@ songSnapshot = function () {
   const held = mFaders.filter((f) => f.base !== null).map((f) => [f, f.get()]);
   for (const [f] of held) f.put(f.base);
   for (const f of mFaders) if (f.seq) seqs[f.key] = { on: f.seq.on, len: f.seq.len, slew: f.seq.slew, step: f.seq.step, depth: f.seq.depth, rel: true, vals: f.seq.vals.slice() };
-  const song = { ...mSnapSong(), seqs, xdepth: Number($('xdepth').value) };
+  const song = { ...mSnapSong(), seqs };
   for (const [f, v] of held) f.put(v);
   return song;
 };
 useSong = function (g, keepTempo) {
   mUseSong(g, keepTempo);
-  mXDepth(typeof g.xdepth === 'number' ? g.xdepth : 100);
   for (const f of mFaders) {
     const q = g.seqs && g.seqs[f.key];
     f.base = null; f.off = 0; f.glide = null;

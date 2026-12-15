@@ -17,7 +17,6 @@ function onMidi(e) {
   const t = MIDI_NOTES[note];
   if (t === undefined) return;
   startAudio().then(() => send({ type: 'trig', voice: t, vel }));
-  flash(voicesEl.children[t]);
   const dd = document.querySelectorAll('.midi-map dd')[t]; // the map lists the tracks in order
   if (dd) { dd.classList.add('hit'); clearTimeout(dd._t); dd._t = setTimeout(() => dd.classList.remove('hit'), 120); }
 }

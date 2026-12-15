@@ -40,31 +40,7 @@ function onEvent(ev) {
     if (!playing) return;
     markStep(ev.step, ev.bar); markBar(ev.bar);
     duckVu.set(-20 * Math.log10(Math.max(ev.duck, 0.001)));
-    for (const t of ev.hits) { flash(voicesEl.children[t]); if (t === track) flash(pad); }
   }, delay);
 }
 
-// ---- about ----
-const aboutDlg = $('about');
-$('about-open').addEventListener('click', () => aboutDlg.showModal());
-$('about-close').addEventListener('click', () => aboutDlg.close());
-aboutDlg.addEventListener('click', (e) => { if (e.target === aboutDlg) aboutDlg.close(); }); // a click on the backdrop
-
-// ---- source viewer ----
-const code = $('code'), pick = $('src-pick');
-const showSrc = () => { code.textContent = SOURCES[pick.value]; };
-pick.addEventListener('change', showSrc);
-$('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(SOURCES[pick.value]); $('copy').textContent = 'COPIED'; }
-  catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copy').textContent = 'SELECTED'; }
-  setTimeout(() => { $('copy').textContent = 'COPY'; }, 1500);
-});
-showSrc();
 setView('perform');
-
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawScope);
-new MutationObserver(drawScope).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-buildKnobs();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawScope); else drawScope();
-drawScope();

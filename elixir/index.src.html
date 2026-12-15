@@ -61,16 +61,13 @@
   <div class="m-pages" id="m-pages">
   <div class="m-panel" data-m-panel="play">
     <section class="m-card m-play-card"><div class="m-faders" id="m-faders"></div><div id="m-perf-src" hidden></div>
-      <div class="m-mutes" id="m-mutes"><div class="m-mutes-head"><b>verb · level</b><button class="m-toggle" id="m-mute-clear" type="button">clear</button></div><div class="m-mute-rows" id="m-mute-rows"></div></div></section>
+      <div class="m-mutes" id="m-mutes"><div class="m-mutes-head"><b>mutes</b><button class="m-toggle" id="m-mute-clear" type="button">clear</button></div><div class="m-mute-rows" id="m-mute-rows"></div></div></section>
     <section class="m-card m-rand-card" aria-label="randomise">
       <div class="m-rand">
         <label class="m-chk m-nextbar"><input id="m-nextbar" type="checkbox"><i aria-hidden="true"></i>next bar</label>
         <label class="m-chk m-nextbar"><input id="m-assign" type="checkbox"><i aria-hidden="true"></i>assign</label>
         <button class="m-btn m-big" id="m-everything" type="button">everything</button>
-        <button class="m-btn" id="m-kit" type="button">kit</button>
-        <button class="m-btn" id="m-alter" type="button">alter</button>
         <button class="m-btn" id="m-pattern" type="button">pattern</button>
-        <button class="m-btn" id="m-xrand" type="button">crossfeed</button>
         <button class="m-btn" id="m-fx-rand" type="button">random fx</button>
         <button class="m-btn" id="m-fx-alter" type="button">alter fx</button>
         <button class="m-btn" id="m-undo" data-m-undo type="button" disabled>undo</button>
@@ -114,11 +111,6 @@
 
   <div class="m-panel" data-m-panel="mix">
     <section class="m-card m-808-mixer" id="m-808-mixer" aria-label="mixer: every 808 sound"></section>
-    <section class="m-card m-fx-card m-mix-card" hidden>
-      <div class="m-fx-row"><b>reverb send</b><div class="m-faders" id="m-mix-ring"></div></div>
-      <div class="m-fx-row m-mix-pan"><b>pan</b><div class="m-faders" id="m-mix-pan"></div></div>
-      <div class="m-fx-row m-mix-vol"><b>level</b><div class="m-faders" id="m-mix-vol"></div></div>
-    </section>
   </div>
 
 
@@ -134,7 +126,7 @@
         <button class="m-btn" id="m-pexport" type="button" title="Saves your presets, the built-in ones you saved over and every starred one, to a file">export presets</button>
         <button class="m-btn m-install" id="m-install" type="button" hidden>install app</button>
       </div>
-      <footer class="m-foot">TR-808 circuit drum machine, GPL-3.0<br>still bundles code ported from the Erica Synths LXR-02 firmware, unofficial<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v@VER@, @BUILT@</footer>
+      <footer class="m-foot">TR-808 circuit drum machine<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v@VER@, @BUILT@</footer>
     </section>
   </div>
   </div>
@@ -241,7 +233,7 @@
 
 <div class="wrap" aria-hidden="true">
   <header class="topbar">
-    <h1><button class="title" id="about-open" type="button" aria-haspopup="dialog" title="About 808 SC"><b>808 SC</b> <small>TR-808 drum machine</small></button></h1>
+    <h1><b>808 SC</b></h1>
     <div class="kitbar">
       <label class="field" for="kit"><span class="lbl">preset</span> <select id="kit" aria-label="Preset"></select></label>
       <span class="stepper"><button class="btn" id="kit-prev" type="button" aria-label="Previous preset">‹</button><button class="btn" id="kit-next" type="button" aria-label="Next preset">›</button></span>
@@ -261,7 +253,6 @@
 
   <nav class="tabs" role="tablist" aria-label="Section">
     <button class="tab" type="button" role="tab" data-tab="perform" aria-selected="true">perform</button>
-    <button class="tab" type="button" role="tab" data-tab="sound" aria-selected="false">sound</button>
     <button class="tab" type="button" role="tab" data-tab="steps" aria-selected="false">steps</button>
   </nav>
 
@@ -282,17 +273,6 @@
       <div class="pknobs" id="pk-feel"></div>
     </div>
     </div>
-    <div class="card sound-card" role="group" aria-label="Sound macros">
-      <h2>sound</h2>
-      <div class="pknobs macro" id="pk-macro"></div>
-    </div>
-    </div>
-    <div class="card fx-card" role="group" aria-label="Effects">
-      <h2>fx</h2>
-      <div class="fx-groups">
-        <div class="fxg" role="group" aria-label="FX 1, echo"><span class="fxh"><b>1</b> echo <select class="pick" id="r-echo" aria-label="echo type"></select></span><div class="knobs" id="k-echo"></div></div>
-        <div class="fxg" role="group" aria-label="FX 3, ring mod"><span class="fxh"><b>3</b> ring mod <select class="pick" id="r-ring" aria-label="ring mod type"></select></span><div class="knobs" id="k-ring"></div></div>
-      </div>
     </div>
     <div class="bay-c">
     <div class="card master-card duck-card" role="group" aria-label="Drum 1 sidechain">
@@ -300,56 +280,8 @@
       <div class="mbody"><div class="knobs" id="duck-knobs"></div></div>
     </div>
     </div>
-    <div class="right-col">
-    <div class="card rand-card" role="group" aria-label="Randomise">
-      <h2>randomise</h2>
-      <div class="rand perform-rand">
-        <div class="rbtns"><button class="btn" id="rand-all" type="button" title="Each drum voice takes its sound from a random built-in kit">kit</button>
-        <button class="btn" id="alter" type="button" title="Small variations of the current drum sounds">alter</button>
-        <button class="btn" id="xrand2" type="button">crossfeed</button>
-        <button class="btn" id="new-kit" type="button" title="A new sound from voices of the built-in kits, varied by 10%, with new crossfeed, delay time and pattern">everything</button>
-        <button class="btn" id="undo" type="button" disabled>undo</button></div>
-                <span class="rand-opts">
-          <label class="field" for="depth">depth <input id="depth" type="range" min="1" max="100" value="30"><output id="depth-out">30%</output></label>
-          <label class="field" for="wild"><input id="wild" type="checkbox"> wild</label>
-        </span>
-        <div class="vrand" id="vrand"></div>
-      </div>
-    </div>
-    <div class="card mix-card">
-      <h2>mixer</h2>
-      <div class="strips" id="strips"></div>
-    </div>
-    </div>
   </section>
 
-  <section class="panel rack tab-sound" data-panel="sound" role="tabpanel" aria-label="Sound" hidden>
-    <div class="col snd-main" aria-label="Voice">
-      <div class="snd-bar">
-        <div class="voices" id="voices" role="group" aria-label="Voice"></div>
-        <span class="snd-acts"><button class="pad" id="pad" type="button" aria-label="Trigger the selected voice"><span>trig</span><kbd>space · 1–7</kbd></button>
-        <span class="rand"><button class="btn" id="rand" type="button">randomise <span id="rand-name" class="sr">DRUM 1</span></button></span></span>
-      </div>
-      <div class="pcards" id="knobs"></div>
-    </div>
-    <div class="col snd-side">
-      <div class="lcd" aria-live="polite">
-        <div class="lcd-line"><b id="lcd-name">DRUM 1</b><span id="lcd-detail"></span></div>
-        <canvas id="scope" width="800" height="220" aria-label="Waveform of one hit of the selected voice, first 500 ms"></canvas>
-      </div>
-      <div class="card xcard">
-        <h2>crossfeed</h2>
-        <div class="xfeed" aria-label="Crossfeed">
-          <div class="xfeed-head">
-            <label class="field" for="xdepth">depth <input id="xdepth" type="range" min="0" max="100" value="100"><output id="xdepth-out">100%</output></label>
-            <button class="btn" id="xrand" type="button">randomise</button>
-            <button class="btn" id="xclear" type="button">clear</button>
-          </div>
-          <div class="xgrid" id="xgrid"></div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="panel rack tab-steps" data-panel="steps" role="tabpanel" aria-label="Steps" hidden>
     <div class="col seq" aria-label="Steps">
@@ -390,57 +322,6 @@
 
 
 
-  <dialog class="about-dlg" id="about" aria-label="About 808 SC">
-    <div class="about-head"><b>808 SC</b><button class="btn ghost" id="about-close" type="button">close</button></div>
-    <div class="about">
-  <details open>
-    <summary>HOW TO PLAY IT</summary>
-    <div class="body">
-      <p class="src">808 SC by Johnny Hawk is an unofficial browser drum machine playing the TR-808 voices as circuit simulations. It still bundles code from a JavaScript port of the Erica Synths LXR-02 firmware (its engine, now used only for plumbing) (<a href="https://github.com/erica-synths/lxr-desktop-app" target="_blank" rel="noopener">erica-synths/lxr-desktop-app</a>, GPL-3.0); it is not made or endorsed by Erica Synths. Source and licence (GPL-3.0): <a href="https://github.com/johnnyhawk02/808-SC" target="_blank" rel="noopener">github.com/johnnyhawk02/808-SC</a>.</p>
-      <p class="note">Crossfeed patches voices into each other: a cell sends the row's sound into the column's voice. Each column picks what it modulates: fm bends the pitch of that voice's main oscillator with the incoming audio (metallic, clangy, a voice into itself gives feedback FM), filter lets the incoming level open (positive) or close (negative) that voice's filter, ring multiplies the two sounds. Open and closed hat are one voice, so the matrix is 6 × 6. Crossfeed is an addition to the firmware's engine; with every cell at 0 the engine runs exactly as verified.</p>
-      <p class="note">The mixer's level and pan are the voices' own VOLUME and PAN parameters, so they are saved with the kit. Each fader is its level meter, with a triangle beside it marking the level: drag the meter or the triangle for fine control (it moves less than the mouse; hold Shift for finer still) or scroll on it; the strip's name shows the level while it moves.</p>
-      <p class="note">Save keeps everything as a preset in this browser under a two-word alien name: the sound (kit, crossfeed, FX and sends) and the song (pattern, perform dials, tempo, velocity, accent, master), and loading it brings all of that back. A red star by save means a randomise has changed things since the last save or load. ‹ and › step through the presets; untick bpm beside them to keep the current tempo when a preset loads (everything else still loads); while playing, a new preset comes in at the start of the next bar. Presets opens the preset manager: load, delete, and star favourites; export favourites downloads them as a file, and favourites sent in that way are built into the next release. Open .snd there loads an LXR kit file as the current sound, and export .snd downloads it as an LXR kit file (.SND, without the crossfeed, which the hardware doesn't have).</p>
-      <p class="note">There is one effect, a convolution reverb, fed by each drum's reverb send. Before it, drum 1 (the kick) can duck every other voice by up to the duck amount whenever it hits; tick fx to duck the reverb's return as well. There is no distortion or compressor.</p>
-      <p class="note">The red circle by play opens the recorder: pick free (records until you press stop, up to ten minutes) or a loop of 1 to 16 bars, which starts on the next bar (starting playback from bar 1 if it is stopped) and is cut to exactly that many bars at the tempo, with the echo carried in from before so it loops cleanly. Tick count-in for a bar of beeps first (a high beep then three lower boops, with the music turned down; from bar 1 if stopped), and the take starts on the bar after it. Pressing record closes the recorder; the red circle by play blinks while it waits or counts and pulses while it records. Choose 44.1 or 48 kHz, 16-bit (dithered) or 24-bit, and normalise (peak at −0.3 dB). Each take is listed with a player and a save .wav button; takes are kept until you reload the page.</p>
-      <p class="note">The sound knobs on the pattern card are performance macros over all six voices at once: fm depth (the drums' FM amount and the cymbal and hat FM), decay (every amp decay), pitch (every voice's coarse tune, up to two octaves either way) and filter (every filter's cutoff). Each sits in the middle as the kit is; turning it pushes every voice's own value towards the top or the bottom, so the kit's differences stay. They change what the engine plays, not the kit: the sound tab still shows the kit's own values, and double-click sets a macro back to the middle. They are saved with presets.</p>
-      <p class="note">Perform builds the pattern from the dials while it plays: Energy goes from empty through a sparse groove up to the full kit, Beat picks one of thirty-two grooves in the pattern's style, and Fills sets how often a fill plays (every 8, 4 or 2 bars) and how long and busy it is. Rush hands the other drums' hits to the snare as it goes up, slowly at first and more as it rises (the hats go faster and are gone by 80%; from 98% only the snare plays); the kick's downbeats keep going up to 90%, then only the first kick of each bar plays, and from 95% none. Above 75% it also rolls the snare on every step alongside the drums still playing, doubling to 32nds at 77.5%; above 80% the roll comes off the grid and speeds up smoothly as the dial moves, gliding from 32nds at 80% to 256ths at 100% (at fast tempos it tops out at about 170 hits a second), the roll swelling louder as it rises. Above 90% a high-pass filter comes in on the whole mix, its cutoff rising from 30 Hz at 90% to 1.5 kHz at 100% so the low end drains away into the build. The small set button above rush opens its settings, with these numbers as the defaults: where the roll starts, the 1/32 point where the free roll begins (the 32nd band starts halfway between the two), its top speed at 100% (1/64, 1/128 or 1/256), when the hats are gone, when only the snare is left, how long all four beat kicks and then only the first keep going, where the filter starts and its top cutoff, and how quickly the roll's speed and the filter glide after the dial (0 to 500 ms). The curves keep their shape and stretch to the new points; reset puts them back. Presets save the rush dial and these settings (the built-in ones load with rush at 0 and the defaults), and the last ones used are kept in this browser. The arrows by the pattern card's title switch the style: electro (the original five grooves plus eleven after classic records and styles: Clear, Al-Naafiysh, Egypt Egypt, Numbers, freestyle, ghettotech, Drexciya, Detroit, Hip Hop Be Bop, Pack Jam, Sharevari), techno (four on the floor, off-beat open hats, snare builds), broken beat (syncopated kicks under a snare on 2 and 4, fills in threes), IDM (lopsided kicks, hats in threes, a second bar that answers the first, stutter fills), breakcore (chopped amen breaks, ghost snares, stuttering snare rolls, a second bar that re-cuts the first) and user (patterns you save from the steps tab with Save as user; beat picks one, energy thins it out, fills adds electro fills; Save over and Delete change the one beat has picked). Presets save the style, and a preset in user style carries its pattern with it. Off on the pattern card's switch turns the patterns off: the sequencer keeps time but plays nothing, and MIDI note-ons from a keyboard or another sequencer play the voices instead (any channel, General MIDI drum notes, velocity sets the level; the card shows the note map and which MIDI inputs it hears; needs a browser with Web MIDI, such as Chrome or Edge).</p>
-      <p class="note">The steps tab has its own grid of up to eight pages (bars) of 16 steps, played in turn: the page buttons pick the page to edit (one past the length adds pages, copied from the last), length sets how many play, and expand to 2, 4 or 8 bakes the trig conditions into that many pages, each step landing on the bars its condition plays, with the conditions cleared. User patterns and presets keep all the pages. The grid is separate from the perform tab's generated pattern. The perform / steps / off switch (on the pattern card and on the steps tab) picks which one plays, or neither: off hands the voices to MIDI in. Grab from perform copies the perform tab's pattern into the grid (only when pressed). Presets save both patterns and the switch.</p>
-      <p class="note">Drag a slider up or down, click along it, scroll on it, or use the arrow keys. Double-click puts it back to the loaded kit's value; a red readout means it differs from the kit.</p>
-      <p class="note">Randomise (sound tab) varies the selected voice around its current sound, up to the depth, and keeps it sounding like a drum; tick Wild to let every parameter use its full range. In the mixer, r by each name gives that voice a random sound from the bundled kits, varied by 10%, and a varies the voice's current sound by 10%; undo takes either back. The randomise card on the perform tab: kit gives each of the six drum voices a sound straight from a random bundled kit, and alter makes small variations of the current drum sounds (5%, so each stays recognisable); both leave the mixer, FX, crossfeed and pattern alone. Press R to randomise the selected voice; Shift-R randomises every voice at once, up to the depth. Everything builds a fresh sound from voices of the bundled kits (Hrtl's LXR-02 kits and twelve generated ones, which aren't listed as presets), varies each by 10%, and rolls new crossfeed, delay time, echo feedback (usually low, now and then high), beat, energy and fills, keeping the mixer levels; save keeps it.</p>
-      <p class="note">Groove (on the pattern card, and on the steps tab) sets where each track's hits sit against the grid: straight; MPC-style swing 54, 58 or 62 (every second 16th late); triplet and shuffle; hat swing (only the hats swing); gallop; push-pull (kick and closed hat ahead of the beat, snare and open hat behind); laid back; rushed; and drunk (hats swung unevenly, kick and snare loose, after J Dilla). Depth sets how much of it plays, from 0% (straight) to 100%. The groove applies to the perform patterns and the steps grid alike, and is saved with presets. In the grid, Shift-click toggles an accent (bright step with a bar on top) and The trig buttons under the tools pick a bar condition (every bar; last bar of 2, 4 or 8; all but the last of 2, 4 or 8; first bar of 2, 4 or 8), and a click on a step then sets it (click again to take it off); Cmd-click (Ctrl-click on Windows) cycles through them all. 2, 4 and 8 play the step only on the last bar of every 2, 4 or 8 (where the fills go); ≠2, ≠4 and ≠8 play it on every bar but that one; 1/2, 1/4 and 1/8 only on the first bar of every 2, 4 or 8 (the bar after a fill, where the crash goes). Click a track name to edit that voice on the sound tab. Both hats share one voice, so the open hat chokes the closed one.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary>HOW THE PORT WAS CHECKED</summary>
-    <div class="stats">
-      <div class="stat"><b>176 M</b><span>samples compared, 6 voices and the FX bus</span></div>
-      <div class="stat"><b>0</b><span>samples that differ from the C</span></div>
-      <div class="stat"><b>700</b><span>random scenarios: kits, edits, triggers, FX settings, LFO and velocity modulation</span></div>
-      <div class="stat"><b>−77 dB</b><span>difference to the -ffast-math firmware build, init kit</span></div>
-    </div>
-    <div class="body">
-      <p>The reference is the firmware's own sound engine (<code>Core/Src/Soundengine</code>: voices, oscillators, filter, envelopes, LFOs, modulation, the parameter handler and the FX bus), cross-compiled for the Cortex-M7 FPU and run under qemu with a small harness. <code>verify.mjs</code> sends the same parameter edits and triggers to both and compares every 64-sample block. The STM32's hardware random number generator is replaced by the same xorshift on both sides.</p>
-      <p>The port is exact against the C as written. The shipped firmware is built with <code>-O3 -ffast-math</code>, which lets the compiler fuse and reorder float operations, so the hardware rounds slightly differently: with the init kit, the largest difference is 9 LSB. With extreme random settings, self-oscillating filters can drift further apart, because a one-LSB difference grows in the feedback loop.</p>
-      <p>The engine runs at the LXR's 44 140 Hz and is resampled to your sound card's rate in the browser.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary>SOURCE</summary>
-    <div class="code-head">
-      <label class="field" for="src-pick">File
-        <select id="src-pick">
-          <option value="lxr">lxr.js · the engine</option>
-          <option value="verify">verify.mjs · comparison against the C</option>
-        </select>
-      </label>
-      <button class="btn" id="copy" type="button">COPY</button>
-    </div>
-    <pre id="code"></pre>
-  </details>
-  </div>
-  </dialog>
 </div>
 
 <dialog class="pm rec" id="rec" aria-labelledby="rec-title">
@@ -472,9 +353,6 @@
     <!-- TEMP: delete-all-user-presets — remove when factory presets are done -->
     <button class="btn ghost pm-del-all" id="pm-del-all" type="button" title="Delete every preset saved in this browser (built-in presets are kept)">delete all user presets</button>
     <!-- END TEMP -->
-    <span class="pm-sep"></span>
-    <button class="btn ghost" id="kit-export" type="button" title="Download the current sound as an LXR kit file">export .snd</button>
-    <span class="btn ghost file" title="Open an LXR kit file (.SND) as the current sound">open .snd<input id="kit-file" type="file" accept=".snd,.SND" aria-label="Open a kit file (.SND) from an LXR SD card"></span>
     <span class="msg" id="pm-msg" aria-live="polite"></span>
   </div>
 </dialog>

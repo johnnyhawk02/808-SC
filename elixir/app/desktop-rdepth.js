@@ -1,14 +1,13 @@
 // ---- randomise depth: each randomise button has its own depth, 10% to 100% (kept in this browser). Clicking randomises;
 // dragging up or down on the button sets the depth, shown as a bar along its foot. Below 100%, the randomise runs as
 // usual and then everything it changed is taken only that far from where it was: numbers part way, a choice (a style,
-// a waveform, a crossfeed target) switched with that chance. Undo still puts back the sound from before ----
-const RD_KEY = 'elixir808-rdepth', RD_IDS = ['m-everything', 'm-kit', 'm-alter', 'm-pattern', 'm-xrand', 'm-fx-rand', 'm-fx-alter'];
+// a reverb) switched with that chance. Undo still puts back the sound from before ----
+const RD_KEY = 'elixir808-rdepth', RD_IDS = ['m-everything', 'm-pattern', 'm-fx-rand', 'm-fx-alter'];
 const mRDepth = (() => { try { return JSON.parse(localStorage.getItem(RD_KEY)) || {}; } catch (e) { return {}; } })();
 const mDepthOf = (id) => mRDepth[id] || 100;
 const mDepthDraw = (b) => { b.style.setProperty('--rd', mDepthOf(b.id) / 100); b.classList.toggle('rd', mDepthOf(b.id) < 100); };
 // the whole sound and song, as a preset keeps them (as everything's undo does)
-const mRdSnap = () => ({ name: '', kit: Uint8Array.from(values), xm: { amt: xm.amt.slice(), target: xm.target.slice() }, fx: mix.fx.slice(),
-  fx3: fx3Snapshot(), dpos: delayPos, song: songSnapshot(), userSamples: 0 });
+const mRdSnap = () => ({ name: '', fx3: fx3Snapshot(), song: songSnapshot() });
 // part way from a to b: numbers by d, choices with chance d (a key named for a choice, or anything not a number)
 const RD_CHOICE = /^(target|type|wave|style|user|view|source|on|comp|duckOn)$/;
 function mRdBlend(a, b, d, key = '') {
@@ -19,17 +18,15 @@ function mRdBlend(a, b, d, key = '') {
   return Math.random() < d ? structuredClone(b) : structuredClone(a);
 }
 function mRdApply(was, d, sync) {
-  const now = mRdSnap(), mid = mRdBlend({ ...was, kit: null }, { ...now, kit: null }, d);
-  // (a drum parameter with only a few settings, a waveform or a mode, is a choice; the rest move part way)
-  mid.kit = Uint8Array.from(now.kit, (v, i) => (v === was.kit[i] ? v : spec(i).max <= 15 ? (Math.random() < d ? v : was.kit[i]) : Math.round(was.kit[i] + (v - was.kit[i]) * d)));
+  const now = mRdSnap(), mid = mRdBlend(was, now, d);
   // (a pattern the randomise changed is made again from the dials it ends on; one it left alone keeps any hand edits)
   const newPattern = JSON.stringify(was.song.pattern) !== JSON.stringify(now.song.pattern);
-  const keep = { u: undoValues, dis: $('undo').disabled, fn: mUndoFn };
+  const keep = mUndoFn;
   barSync = sync;
   useKit(mid); useSong(mid.song, false);
   if (newPattern) { generate(); drawGrid(); sendSeq(); }
   barSync = false;
-  undoValues = keep.u; $('undo').disabled = keep.dis; mUndoFn = keep.fn; mUndo();
+  mUndoFn = keep; mUndo();
   mDrawAll(); setDirty(true);
 }
 for (const id of RD_IDS) {

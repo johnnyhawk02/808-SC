@@ -74,7 +74,7 @@ async function finishTake(ev) {
   $('rec-status').textContent = 'writing…';
   const rate = RATES[recSet.rate], bits = BITS[recSet.bits], loop = recLoop && ev.bars >= LENS[recSet.len];
   // resample to the file's rate; a loop is padded with its own ends so the join stays clean
-  const pad = loop ? 256 : 0, src = new AudioBuffer({ numberOfChannels: 2, length: n + 2 * pad, sampleRate: LXR.REAL_FS });
+  const pad = loop ? 256 : 0, src = new AudioBuffer({ numberOfChannels: 2, length: n + 2 * pad, sampleRate: RATE });
   for (const [ch, key] of [[0, 'L'], [1, 'R']]) {
     const d = src.getChannelData(ch);
     let o = pad; for (const c of recChunks) { d.set(c[key], o); o += c[key].length; }
@@ -82,7 +82,7 @@ async function finishTake(ev) {
   }
   recChunks = [];
   // a loop is cut to the exact length of its bars at the tempo (the engine works in 64-sample blocks)
-  const frames = loop ? Math.round(LENS[recSet.len] * 240 / ev.bpm * rate) : Math.round(n * rate / LXR.REAL_FS), padOut = Math.round(pad * rate / LXR.REAL_FS);
+  const frames = loop ? Math.round(LENS[recSet.len] * 240 / ev.bpm * rate) : Math.round(n * rate / RATE), padOut = Math.round(pad * rate / RATE);
   const off = new OfflineAudioContext(2, frames + 2 * padOut, rate);
   const bs = off.createBufferSource(); bs.buffer = src; bs.connect(off.destination); bs.start();
   const out = await off.startRendering();

@@ -8,19 +8,15 @@ const PC4_CTRL = [
   { id: 'accent', label: 'accent', perf: 'accent' },
   { id: 'groove', label: 'groove', perf: 'groove' },
   { id: 'depth', label: 'groove depth', perf: 'depth' },
-  { id: 'fm', label: 'fm depth', macro: 'fm', min: 0, max: 200 },
-  { id: 'decay', label: 'decay', macro: 'decay', min: 0, max: 200 },
-  { id: 'pitch', label: 'pitch', macro: 'pitch', min: 0, max: 48 },
-  { id: 'filter', label: 'filter', macro: 'filter', min: 0, max: 200 },
   { id: 'rush', label: 'snare rush', perf: 'rush' },
 ];
 const PC4_DEFAULT = [...PC4_CTRL.map((c) => c.id), ...Array(24 - PC4_CTRL.length).fill(null)]; // knob n = CC n
 const pc4Ctrl = (id) => PC4_CTRL.find((c) => c.id === id);
-const pc4Range = (c) => (c.macro ? [c.min, c.max] : PERF_RANGE[c.perf].slice(0, 2));
-const pc4Read = (c) => (c.macro ? macro[c.macro] : perfGet(c.perf));
+const pc4Range = (c) => PERF_RANGE[c.perf].slice(0, 2);
+const pc4Read = (c) => perfGet(c.perf);
 // the same writes the on-screen knobs make
 function pc4Write(c, v) {
-  if (c.macro) { setMacro(c.macro, v); drawMacros(); } else setPerf(c.perf, v);
+  setPerf(c.perf, v);
 }
 let pc4Map = [...PC4_DEFAULT];
 try { const s = JSON.parse(localStorage.getItem('elixir808-pc4')); if (Array.isArray(s) && s.length === 24) pc4Map = s; } catch (e) { /* no storage: the default map */ }

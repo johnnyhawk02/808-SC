@@ -12,14 +12,5 @@ $('pk-pattern').append(perfKnob('energy', 'energy', { short: true }), perfKnob('
 $('pk-feel').append(perfKnob('vel', 'velocity'), perfKnob('accent', 'accent'), perfKnob('groove', 'groove'), perfKnob('depth', 'depth'));
 // the header's tempo field
 $('tempo').addEventListener('change', () => setPerf('tempo', clampTempo(Math.round(Number($('tempo').value)) || perf.tempo)));
-const macroKnobs = [['fm', 'fm depth'], ['decay', 'decay'], ['pitch', 'pitch'], ['filter', 'filter']].map(([m, label]) => {
-  const pitch = m === 'pitch', max = pitch ? 48 : 200, mid = MACRO0[m];
-  return dialKnob(label, { max, center: mid, detents: pitch ? [[0, false], [12, false], [24, true], [36, false], [48, false]] : [[mid, true]], jump: false,
-    show: (v) => (pitch ? (v === 24 ? '0 st' : (v > 24 ? '+' : '−') + Math.abs(v - 24) + ' st') : (v === 100 ? '0%' : (v > 100 ? '+' : '−') + Math.abs(v - 100) + '%')),
-    get: () => macro[m], set: (v) => setMacro(m, v),
-    dflt: () => mid, changed: () => macro[m] !== mid });
-});
-$('pk-macro').append(...macroKnobs);
-function drawMacros() { macroKnobs.forEach((k) => k.draw()); }
 drawGroove();
 

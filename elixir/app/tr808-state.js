@@ -50,14 +50,13 @@ async function t8UseAll(e) {
   t8Save(); mDrawAll(); t8Draw(); g8Draw();
 }
 // Reset sound: every sound at its default knobs (drive off), its mix strip flat (level full, centre, no sends), the
-// effects back to their defaults and off (no echo or reverb sends, no distortion), the compressor and the kick's
-// sidechain duck off. The patterns and the tempo stay
+// reverb back to its defaults and the kick's sidechain duck off. The patterns and the tempo stay
 async function t8ResetSound() {
   if (!confirm('Reset the sound to a plain 808? Every sound\'s knobs, levels, pans and sends, and the effects, go back to their defaults; the patterns stay.')) return;
   t8UseMix({});
-  Object.assign(fx3, structuredClone(FX3_0)); mix.fx.fill(0); mix.ring.fill(0); mix.dist.fill(0);
+  Object.assign(fx3, structuredClone(FX3_0));
   Object.assign(master, MASTER0, { duckOn: false }); buildMaster();
-  syncMixer(); sendMix();
+  sendMix();
   await Promise.all(T8_ORDER.map((id) => t8UseKnobs(id, t8Defaults(id))));
   t8Save(); mDrawAll(); t8Draw(); g8Draw(); setDirty(true);
 }
