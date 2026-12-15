@@ -27,16 +27,24 @@
 //   to the output.
 // Not readable / assumed: R324 = 180k (picked so RS meets the manual's
 // 3 / 10 Vpp; R319, its CL twin, is 220k). Q74 is a square-law FET updated
-// per sample. Its pinch-off sets when the tail is muted, and with it the
-// claves' decay (the CL resonator itself rings for ~200 ms): Vp = -3.5 V,
-// inside the 2SK30A's -0.4..-5 V spread, meets the table's 25 ms (-1 V gave
-// 42 ms). On-resistance |Vp| / (2 Idss), Idss 2 mA (Y rank) = 875 R.
+// per sample. Its pinch-off sets when the tail is muted: Vp = -1.6 V (inside
+// the 2SK30A's -0.4..-5 V spread) cuts the claves at ~33 ms like the real
+// 808 recording. On-resistance |Vp| / (2 Idss), Idss 2 mA = 400 R.
+// Fitted to the recording: with the sheet's values the CL resonator sits on
+// the edge of oscillation (ngspice keeps it ringing), while a real 808's
+// claves die away from the first cycle, about 0.9 dB/ms. CL_DAMP adds 75k to
+// R313 at 12 o'clock, which matches that decay; DECAY takes the extra away
+// (x1/5 at full) or adds to it (x5 at zero).
 import { CircuitVoice, aTaper } from './circuit-voice.js';
 import { PITCH, DECAY, pitchMul, decayMul, knob, spanMul } from '../dsp/core.js';
 
 // extra knob, RS only: CLICK is R317, the load on the oscillator sum that
 // drives Q62 (x1/3 .. x3): more drive chops the tones harder
 export const RS_EXTRA = [knob('click', 'Click')];
+
+// Q74 pinch-off and on-resistance (|Vp| / 2 Idss, Idss 4 mA), and the claves'
+// extra damping (see the header)
+const VP = -1.6, RON = 400, CL_DAMP = 75e3;
 
 class RSCLCircuit extends CircuitVoice {
   constructor(sr, shared, mode) {
@@ -60,7 +68,7 @@ class RSCLCircuit extends CircuitVoice {
     pt(a.C('P20', 'M20', 0.0022e-6)); pt(a.C('M20', 'O20a', 0.0022e-6)); // C119, C117
     a.R('M20', 'gnd', 1e3); a.R('P20', 'O20a', 820e3);          // R312, R308
     if (mode === 'rs') pt(a.C('M20', 'O20a', 0.0022e-6));       // SW11: C118
-    else a.R('M20', 'O20b', 390e3);                             // SW11: R313
+    else this.r313 = a.R('M20', 'O20b', 390e3);                // SW11: R313 (+ damping, see onParam)
     a.R('O20a', 'I20b', 33e3); a.R('I20b', 'O20b', 33e3); a.OpAmp('gnd', 'I20b', 'O20b');
     a.C('TR', 'B61', 0.022e-6); a.Rsrc('B61', 47e3, -15);       // C112, R304
     this.rail(a, 'M15', -15);
@@ -101,12 +109,15 @@ class RSCLCircuit extends CircuitVoice {
     // Q74: n-channel JFET, Vp = -3.5 V, Ron = 875 R at Vgs = 0
     const m = this.s3.v, vs = Math.min(m[this.iNV], m[this.iOut]);
     const vgs = this.s1.v[this.iG] - vs;
-    let k = 1 - vgs / -3.5; k = k < 0 ? 0 : k > 1.5 ? 1.5 : k;
-    this.fet.g = ((k * k) / 875 + 1e-9) / this.dk; // DRIVE: part of the feedback network
+    let k = 1 - vgs / VP; k = k < 0 ? 0 : k > 1.5 ? 1.5 : k;
+    this.fet.g = ((k * k) / RON + 1e-9) / this.dk; // DRIVE: part of the feedback network
   }
   onParam() {
     this.scale('pitch', 1 / pitchMul(this.p.pitch)); this.scale('env', decayMul(this.p.decay));
     this.scale('click', spanMul(this.p.click, 3));
+    if (this.r313) { // CL ring: R313 + CL_DAMP at 12 o'clock, less damping as DECAY turns up
+      this.r313.g = 1 / (390e3 + CL_DAMP / decayMul(this.p.decay) ** 1.5); this.s1.touch();
+    }
     if (this.vr16) { this.vr16.g = 1 / Math.max(1, 100e3 * aTaper(this.p.level) * this.dk); this.s3.touch(); }
   }
   output() { return this.s3.v[this.iOut]; }

@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.24.0
+
+- **Claves closer to a real 808.** With the schematic's values the claves' ringing circuit sits right on the edge of oscillating, so it held its level until the mute cut it off and left a small low thump behind. A real 808's claves die away from the first cycle. The ring is now damped to match a real 808 recording (about 0.9 dB per ms, cut off at about 33 ms), and the thump is gone. DECAY still works: up to about 100 ms turned up, about 10 ms turned down. The rim shot is unchanged. The claves' and rim shot's cached hits are rendered again.
+
 ## 0.23.0
 
 - **Cymbal closer to a real 808.** Checked against Roland's TR-808 schematic, the cymbal's low-band VCA (Q18) has no .0015u filter caps on its collector or its D12 node; the app had copied them from the high band. They are gone, which brings up the 1 to 4 kHz body of the cymbal by about 1.5 dB and puts it closer to a recording of a real 808 cymbal (average gap 1.3 dB down to 0.8 dB). The cymbal's cached hits are rendered again to match.
