@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.30.0
+
+- **random sounds and factory sounds, for the whole kit.** Two new buttons in the RND pop-up: **random sounds** does a sound card's random on all sixteen sounds at once, **factory sounds** puts all sixteen back to a stock 808 (levels stay). Both new hits get made for every changed sound, so expect a few seconds of extra CPU.
+- **undo** takes either one back, and a single sound's random or factory too: the knobs and parts as they were, and the hits to match.
+
 ## 0.29.0
 
 - **random and factory on every sound.** Two buttons on each sound's card. **random** gives its parts new values scattered around the schematic's (mostly between two thirds and one and a half times the printed value) and moves its tone, decay, snappy or tuning knob; level, accent and drive stay. **factory** puts the sound back to a stock 808: every part at its schematic value and every knob at its default, keeping the level. Either way the sound gets new cached hits.

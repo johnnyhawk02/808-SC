@@ -226,8 +226,8 @@ function t8Card(id, into) {
   card.querySelector('.m-808-vname').addEventListener('click', () => t8Audition(id));
   card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => t8Engine(id, b.dataset.m, Number(b.dataset.d) || 0)));
   card.querySelector('.m-808-revert').addEventListener('click', () => t8Revert(id));
-  card.querySelector('.m-808-rnd').addEventListener('click', () => t8Random(id));
-  card.querySelector('.m-808-fac').addEventListener('click', () => t8Factory(id));
+  card.querySelector('.m-808-rnd').addEventListener('click', () => t8Undoable([id], () => t8Random(id)));
+  card.querySelector('.m-808-fac').addEventListener('click', () => t8Undoable([id], () => t8Factory(id)));
   const box = card.querySelector('.m-808-set');
   for (const p of T8_PARAMS[id]) {
     if (p.part) continue;
@@ -266,6 +266,16 @@ function t8Random(id) {
   t8UseKnobs(id, vals).then(() => { mDrawAll(); t8Draw(); });
 }
 function t8Factory(id) { t8UseKnobs(id, { level: t8.values[id].level }).then(() => { mDrawAll(); t8Draw(); }); }
+// (any of these is undone by UNDO: the sounds' knobs and parts as they were, and their hits to match)
+function t8Undoable(ids, fn) {
+  const was = Object.fromEntries(ids.map((id) => [id, { ...t8.values[id] }]));
+  fn();
+  mUndoFn = () => Promise.all(ids.map((id) => t8UseKnobs(id, was[id]))).then(() => { mDrawAll(); t8Draw(); });
+  mUndo();
+}
+// the RND pop-up's sounds row: every sound at once
+$('m-snd-rand').addEventListener('click', () => t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Random)));
+$('m-snd-factory').addEventListener('click', () => t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)));
 const t8KnobText = (id, knobs) => T8_PARAMS[id].filter((p) => knobs?.[p.id] !== undefined).map((p) => `${p.name.toLowerCase()} ${Math.round(knobs[p.id] * 100)}`).join(' · ');
 function t8Draw() {
   document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.setAttribute('aria-pressed', T8_IDS.every((id) => t8Eng(id) === b.dataset.all)));
