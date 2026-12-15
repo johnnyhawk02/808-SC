@@ -22,8 +22,10 @@
 //   22k from IC5a) and, through R125 2.2k, the low node (R121, and IC5b via
 //   C56 .01u + R120 10k). R119 22k / R129 15k sum them into C90 .01u ->
 //   IC6 mixer (R128 470k, C77 220p, VR6 LEVEL 100k A + C78 33u).
-// Not on the visible part of the sheet (assumed): Q18's bias and collector
-// parts copy Q16's.
+// Q18 (checked on Roland's TR-808 schematic set): bias R102/R103 1M + C46
+// .022u and R101 100 R like Q16, but no .0015u caps on its collector or the
+// D12 node (only Q16/Q17 have them). Without them 1-4 kHz sits closer to a
+// real 808 cymbal.
 import { CircuitVoice, aTaper } from './circuit-voice.js';
 import { voicingTrigger } from './cb-circuit.js';
 import { PITCH, pitchMul, knob, spreadExp } from '../dsp/core.js';
@@ -32,14 +34,15 @@ import { PITCH, pitchMul, knob, spreadExp } from '../dsp/core.js';
 // apart (each timing capacitor on its own, in a private bank)
 export const CY_EXTRA = [knob('spread', 'Spread')];
 
-function vca(v, c, src, tag, sNode) {
+function vca(v, c, src, tag, sNode, caps = true) {
   // swing VCA transistor: base from IC3 via .022u, 1M + 1M bias, 100 R emitter
   const B = 'B' + tag, C = 'C' + tag, E = 'E' + tag, I = 'I' + tag;
   v.feed(c, I, 1, src);
   c.C(I, B, 0.022e-6); c.Rsrc(B, 2e6, 15);
   c.NPN(B, C, E); c.R(E, 'gnd', 100);
-  c.C(C, 'gnd', 0.0015e-6); c.D(sNode, C);
-  c.C(sNode, 'gnd', 0.0015e-6);
+  if (caps) c.C(C, 'gnd', 0.0015e-6);
+  c.D(sNode, C);
+  if (caps) c.C(sNode, 'gnd', 0.0015e-6);
 }
 
 export class CYCircuit extends CircuitVoice {
@@ -86,7 +89,7 @@ export class CYCircuit extends CircuitVoice {
     h2.OpAmp('P5b', 'M5b', 'O5b'); h2.R('M5b', 'gnd', 39e3); h2.R('M5b', 'O5b', 39e3); // R115, R114
     // ---- low band: Q18 + Q25
     const lo = (this.s4 = this.stage(['I18', 'B18', 'C18', 'E18', 'S18', 'N48', 'B25', 'E25', 'P15']));
-    vca(this, lo, (i) => mc().lo[i], '18', 'S18');
+    vca(this, lo, (i) => mc().lo[i], '18', 'S18', false);
     this.link(lo, 'S18', 22e3, e, 'N105'); this.link(e, 'N105', 22e3, lo, 'S18');  // R104
     lo.C('S18', 'N48', 0.0015e-6); lo.C('N48', 'B25', 0.0015e-6);    // C48, C59
     lo.R('N48', 'E25', 22e3); lo.R('B25', 'gnd', 82e3);              // R124, R127
