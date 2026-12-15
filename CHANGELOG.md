@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.16.0
+
+- **808 SC as a plugin** again, for Mac, Windows and Linux: VST3 and a standalone app everywhere, plus an Audio Unit on the Mac. Downloads are on the GitHub releases page, built automatically for each new version.
+- The plugin now has the **synthetic** engine: every sound's synthetic voice (and both synthetic snares) runs in the plugin's C++ engine, checked sample by sample against the web app. Circuit plays the shipped hits (`cache1/`), as on the site.
+- It is now called **808 SC** (its own plugin ID and settings folder), so it installs beside the old 808 Circuit plugin instead of replacing it.
+
 ## 0.15.0
 
 - The snare has three keys on its card: **circuit**, **synthetic** and **synthetic (circuit)**.

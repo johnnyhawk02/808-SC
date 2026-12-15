@@ -273,6 +273,7 @@ void Player::msg808(const Json& m) {
         const double pan = m["pan"].num();
         vmix[(size_t) id] = { m["vol"].num() / 127, std::sqrt((127 - pan) / 127), std::sqrt(pan / 127), m["echo"].num() / 100, m["verb"].num() / 100 };
     }
+    else if (type == "scdesign808") K.setScDesign(m["id"].str(), (int) m["design"].num()); // (the snare's synthetic design, 1 or 2)
     else if (type == "model808") { const int id = voiceIndex(m["id"].str()); if (id < 0) return; want808[(size_t) id] = m["model"].str(); K.setModel(m["id"].str(), m["model"].str()); }
     else if (type == "cache808") {
         const int id = voiceIndex(m["id"].str()); if (id < 0 || !m.blob) return;

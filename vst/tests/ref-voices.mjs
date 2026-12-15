@@ -1,6 +1,6 @@
 // Reference renders from the JS voices, for the C++ port to match (vst/tests/voices.cpp).
 //   node vst/tests/ref-voices.mjs <outdir> [sr] [seconds]
-// For each voice: the circuit model, a normal hit then an accented one (0.6 s later), 64-sample blocks as the app's
+// For each voice: the circuit model (MODEL=sc: the synthetic one; SD_DESIGN=1: the snare's algorithmic design), a normal hit then an accented one (0.6 s later), 64-sample blocks as the app's
 // player renders them, each voice into its own buffer (kit.split). Writes <id>.f32 (float32 LE).
 import { Kit, VOICES } from '../../dsp/kit.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -10,7 +10,8 @@ mkdirSync(out, { recursive: true });
 const t0 = Date.now();
 const kit = new Kit(sr);
 console.log('kit built', Date.now() - t0, 'ms');
-kit.setAllModels('circuit'); kit.master = 1;
+kit.setAllModels(process.env.MODEL || 'circuit'); kit.master = 1;
+if (process.env.SD_DESIGN) kit.setScDesign('sd', Number(process.env.SD_DESIGN));
 const KV = process.env.KNOBS ? Number(process.env.KNOBS) : null;
 if (KV !== null) for (const v of kit.spec()) for (const q of v.params) if (q.id !== 'accent') kit.set(v.id, q.id, q.id === 'drive' ? KV / 2 : KV);
 const split = {}; for (const [id] of VOICES) split[id] = new Float32Array(64);

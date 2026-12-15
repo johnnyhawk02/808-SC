@@ -55,6 +55,12 @@ for (const [i, id] of IDS.entries()) at(0, { type: 'vmix808', id, vol: 100 + (i 
 const ir = irSynth('plate');
 at(0, { type: 'verbIr', irL: ir[0], irR: ir[1], frac: 0.1 + 0.9 * 100 / 127 });
 at(0, mixMsg());
+// MODEL=sc: every voice switched to synthetic once the set-up is in, and the snare's design changed mid-session
+if (process.env.MODEL) {
+  for (const id of IDS) at(0.005, { type: 'model808', id, model: process.env.MODEL });
+  at(2.2, { type: 'scdesign808', id: 'sd', design: 1 });
+  at(4.4, { type: 'scdesign808', id: 'sd', design: 2 });
+}
 const P1 = pat((t, s) => [t === 0 ? s % 4 === 0 : t === 3 ? s % 8 === 4 : t === 5 ? s % 2 === 0 : t === 6 ? s % 4 === 2 : t === 1 ? s === 11 : t === 4 ? s === 0 : s === 14, s === 4 || s === 12, t === 1 ? 2 : 0]);
 if (scen === 'main') {
   at(0.01, seqMsg({ pattern: P1 }));

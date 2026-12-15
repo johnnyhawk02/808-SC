@@ -1,8 +1,8 @@
-// 808 Circuit as a plugin: put into the app's page before its own scripts. The page runs as it does in a browser, but
+// 808 SC as a plugin: put into the app's page before its own scripts. The page runs as it does in a browser, but
 //  - its AudioContext and AudioWorkletNode are stand-ins: what it posts to the worklet goes to the plugin's player
 //    (the same player, in C++), and the player's events come back to the worklet node's port;
 //  - its localStorage and IndexedDB are kept by the plugin (with the project, and the shared keys in the user's
-//    808 Circuit folder), seeded from window.__T8_INIT;
+//    808 SC folder), seeded from window.__T8_INIT;
 //  - a file it would download is saved through the plugin.
 (() => {
   const init = window.__T8_INIT || {};
