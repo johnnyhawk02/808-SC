@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.25.0
+
+- **Claves: the damping now sits where it does in a real 808.** 0.24.0 damped the claves' ringing circuit with a bigger R313. A closer look in ngspice shows the circuit rings on with any op-amp model, and what makes a real 808's claves die away is the small energy loss in the two .0022u capacitors of the ringing circuit (real capacitors aren't perfect). The model now has that loss (about 0.6%, typical for these capacitors), and R313 is back to the schematic's 390k. It sounds the same as 0.24.0 at 12 o'clock and still matches the 808 recording; DECAY runs from about 10 ms to about 100 ms. Cached hits rendered again.
+
 ## 0.24.0
 
 - **Claves closer to a real 808.** With the schematic's values the claves' ringing circuit sits right on the edge of oscillating, so it held its level until the mute cut it off and left a small low thump behind. A real 808's claves die away from the first cycle. The ring is now damped to match a real 808 recording (about 0.9 dB per ms, cut off at about 33 ms), and the thump is gone. DECAY still works: up to about 100 ms turned up, about 10 ms turned down. The rim shot is unchanged. The claves' and rim shot's cached hits are rendered again.

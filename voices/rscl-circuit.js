@@ -30,11 +30,13 @@
 // per sample. Its pinch-off sets when the tail is muted: Vp = -1.6 V (inside
 // the 2SK30A's -0.4..-5 V spread) cuts the claves at ~33 ms like the real
 // 808 recording. On-resistance |Vp| / (2 Idss), Idss 2 mA = 400 R.
-// Fitted to the recording: with the sheet's values the CL resonator sits on
-// the edge of oscillation (ngspice keeps it ringing), while a real 808's
-// claves die away from the first cycle, about 0.9 dB/ms. CL_DAMP adds 75k to
-// R313 at 12 o'clock, which matches that decay; DECAY takes the extra away
-// (x1/5 at full) or adds to it (x5 at zero).
+// Capacitor loss: with ideal capacitors the CL resonator sits on the edge of
+// oscillation (ngspice too, with any op-amp model, even a 4558 macro-model),
+// while a real 808's claves die away from the first cycle, about 0.9 dB/ms.
+// Real film caps lose a little each cycle (dissipation factor). That is
+// modelled as a series resistor on C119 and C117: 170 R, D = 0.6% at
+// 2.45 kHz, matches the recording; it stays the same when PITCH retunes the
+// caps (same D). CL's DECAY scales it.
 import { CircuitVoice, aTaper } from './circuit-voice.js';
 import { PITCH, DECAY, pitchMul, decayMul, knob, spanMul } from '../dsp/core.js';
 
@@ -44,14 +46,14 @@ export const RS_EXTRA = [knob('click', 'Click')];
 
 // Q74 pinch-off and on-resistance (|Vp| / 2 Idss, Idss 4 mA), and the claves'
 // extra damping (see the header)
-const VP = -1.6, RON = 400, CL_DAMP = 75e3;
+const VP = -1.6, RON = 400, ESR = 170;
 
 class RSCLCircuit extends CircuitVoice {
   constructor(sr, shared, mode) {
     super(sr, [{ id: 'level', name: 'Level', def: 0.8 }, PITCH, DECAY, ...(mode === 'rs' ? RS_EXTRA : [])], shared);
     this.mode = mode;
     const a = (this.s1 = this.stage(['TR', 'N307', 'N301', 'X21', 'P21', 'M21', 'O21',
-      'N306', 'N310', 'X20', 'P20', 'M20', 'O20a', 'I20b', 'O20b', 'B61', 'G61', 'M15']));
+      'N306', 'N310', 'X20', 'P20', 'M20', 'O20a', 'Q119', 'Q117', 'I20b', 'O20b', 'B61', 'G61', 'M15']));
     this.addTrigger(a, 'TR');
     a.R('TR', 'gnd', 22e3);                                     // R300
     a.C('TR', 'N307', 0.01e-6); a.R('N307', 'gnd', 100e3);      // C111, R307
@@ -65,10 +67,12 @@ class RSCLCircuit extends CircuitVoice {
     a.C('TR', 'N306', 0.001e-6); a.R('N306', 'gnd', 22e3);      // C114, R306
     a.D('N306', 'N310'); a.R('N310', 'X20', 33e3); a.R('X20', 'gnd', 10e3); // D64, R310, R311
     a.OpAmp('X20', 'P20', 'O20a');
-    pt(a.C('P20', 'M20', 0.0022e-6)); pt(a.C('M20', 'O20a', 0.0022e-6)); // C119, C117
+    // C119, C117, each with its dielectric loss as a series resistor (see the header)
+    pt(a.C('P20', 'Q119', 0.0022e-6)); this.part(a, a.R('Q119', 'M20', ESR), 'loss');
+    pt(a.C('Q117', 'O20a', 0.0022e-6)); this.part(a, a.R('M20', 'Q117', ESR), 'loss');
     a.R('M20', 'gnd', 1e3); a.R('P20', 'O20a', 820e3);          // R312, R308
     if (mode === 'rs') pt(a.C('M20', 'O20a', 0.0022e-6));       // SW11: C118
-    else this.r313 = a.R('M20', 'O20b', 390e3);                // SW11: R313 (+ damping, see onParam)
+    else a.R('M20', 'O20b', 390e3);                             // SW11: R313
     a.R('O20a', 'I20b', 33e3); a.R('I20b', 'O20b', 33e3); a.OpAmp('gnd', 'I20b', 'O20b');
     a.C('TR', 'B61', 0.022e-6); a.Rsrc('B61', 47e3, -15);       // C112, R304
     this.rail(a, 'M15', -15);
@@ -115,9 +119,8 @@ class RSCLCircuit extends CircuitVoice {
   onParam() {
     this.scale('pitch', 1 / pitchMul(this.p.pitch)); this.scale('env', decayMul(this.p.decay));
     this.scale('click', spanMul(this.p.click, 3));
-    if (this.r313) { // CL ring: R313 + CL_DAMP at 12 o'clock, less damping as DECAY turns up
-      this.r313.g = 1 / (390e3 + CL_DAMP / decayMul(this.p.decay) ** 1.5); this.s1.touch();
-    }
+    // CL: DECAY trades the caps' loss (x3 at zero .. x1/3 full up); RS keeps it fixed
+    if (this.mode === 'cl') this.scale('loss', decayMul(this.p.decay) ** -1);
     if (this.vr16) { this.vr16.g = 1 / Math.max(1, 100e3 * aTaper(this.p.level) * this.dk); this.s3.touch(); }
   }
   output() { return this.s3.v[this.iOut]; }
