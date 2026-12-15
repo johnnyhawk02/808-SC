@@ -3,6 +3,10 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.18.1
+
+- The footer no longer calls 808 SC an "Erica Synths LXR-02 port". It now reads "TR-808 circuit drum machine, GPL-3.0", with a short credit that the fx and sequencer come from LXR-02 code.
+
 ## 0.18.0
 
 - **62 beat presets built in**, on the prst page: electro and Miami bass, boom bap, lo-fi, trap, drill, G-funk, new jack, crunk, phonk, trip hop, house, deep house, tribal, techno, warehouse, Detroit, minimal, dub techno, acid, industrial, 2-step, UK funky, breaks, big beat, drum and bass, jungle, halftime, dembow, dancehall, one drop, moombahton, cumbia, bossa nova, baile funk, afrobeats, amapiano, gqom, kuduro, samba, funk, disco, gated 80s, synthwave, synth pop, slow jam, footwork, Jersey club and more. Each one is a whole beat: its tempo and groove (swing, shuffle, laid back, drunk...), the sounds' knobs, levels, pans and reverb sends, a reverb type and length, the distortion, compressor and sidechain.

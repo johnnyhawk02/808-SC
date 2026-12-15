@@ -142,7 +142,7 @@
         <button class="m-btn" id="m-pexport" type="button" title="Saves your presets, the built-in ones you saved over and every starred one, to a file">export presets</button>
         <button class="m-btn m-install" id="m-install" type="button" hidden>install app</button>
       </div>
-      <footer class="m-foot">Erica Synths LXR-02 port, GPL-3.0, unofficial<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v@VER@, @BUILT@</footer>
+      <footer class="m-foot">TR-808 circuit drum machine, GPL-3.0<br>fx and sequencer from Erica Synths LXR-02 code, unofficial<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v@VER@, @BUILT@</footer>
     </section>
   </div>
   </div>
@@ -249,7 +249,7 @@
 
 <div class="wrap" aria-hidden="true">
   <header class="topbar">
-    <h1><button class="title" id="about-open" type="button" aria-haspopup="dialog" title="About Elixir"><b>elixir</b> <small>TR-808 drum machine</small></button></h1>
+    <h1><button class="title" id="about-open" type="button" aria-haspopup="dialog" title="About 808 SC"><b>808 SC</b> <small>TR-808 drum machine</small></button></h1>
     <div class="kitbar">
       <label class="field" for="kit"><span class="lbl">preset</span> <select id="kit" aria-label="Preset"></select></label>
       <span class="stepper"><button class="btn" id="kit-prev" type="button" aria-label="Previous preset">‹</button><button class="btn" id="kit-next" type="button" aria-label="Next preset">›</button></span>
@@ -403,13 +403,13 @@
 
 
 
-  <dialog class="about-dlg" id="about" aria-label="About Elixir">
-    <div class="about-head"><b>elixir</b><button class="btn ghost" id="about-close" type="button">close</button></div>
+  <dialog class="about-dlg" id="about" aria-label="About 808 SC">
+    <div class="about-head"><b>808 SC</b><button class="btn ghost" id="about-close" type="button">close</button></div>
     <div class="about">
   <details open>
     <summary>HOW TO PLAY IT</summary>
     <div class="body">
-      <p class="src">Elixir by Johnny Hawk is an unofficial browser drum machine, not made or endorsed by Erica Synths. Its sound engine is a JavaScript port of the six drum voices and the FX bus of the Erica Synths LXR-02 firmware (<a href="https://github.com/erica-synths/lxr-desktop-app" target="_blank" rel="noopener">erica-synths/lxr-desktop-app</a>, GPL-3.0, commit a43cd4f), ported line by line; its output matches the original C code compiled for the Cortex-M7 sample for sample. The FX bus (distortion, ring mod, compressor, delay) is the firmware's too; the mixer, the three FX sends, crossfeed and the pattern generator are new. The generator's source kits include Hrtl's free LXR-02 DLC kits, used with credit, and any LXR kit file (.SND) can be opened. Source and licence (GPL-3.0): <a href="https://github.com/johnnyhawk02/johnnyhawk02.github.io/tree/main/elixir" target="_blank" rel="noopener">github.com/johnnyhawk02/johnnyhawk02.github.io/tree/main/elixir</a>.</p>
+      <p class="src">808 SC by Johnny Hawk is an unofficial browser drum machine playing the TR-808 voices as circuit simulations. Its sequencer and parts of its FX bus (distortion, compressor) come from a JavaScript port of the Erica Synths LXR-02 firmware (<a href="https://github.com/erica-synths/lxr-desktop-app" target="_blank" rel="noopener">erica-synths/lxr-desktop-app</a>, GPL-3.0); it is not made or endorsed by Erica Synths. Source and licence (GPL-3.0): <a href="https://github.com/johnnyhawk02/808-SC" target="_blank" rel="noopener">github.com/johnnyhawk02/808-SC</a>.</p>
       <p class="note">Crossfeed patches voices into each other: a cell sends the row's sound into the column's voice. Each column picks what it modulates: fm bends the pitch of that voice's main oscillator with the incoming audio (metallic, clangy, a voice into itself gives feedback FM), filter lets the incoming level open (positive) or close (negative) that voice's filter, ring multiplies the two sounds. Open and closed hat are one voice, so the matrix is 6 × 6. Crossfeed is an addition to the firmware's engine; with every cell at 0 the engine runs exactly as verified.</p>
       <p class="note">The mixer's level and pan are the voices' own VOLUME and PAN parameters, so they are saved with the kit. Each fader is its level meter, with a triangle beside it marking the level: drag the meter or the triangle for fine control (it moves less than the mouse; hold Shift for finer still) or scroll on it; the strip's name shows the level while it moves.</p>
       <p class="note">Save keeps everything as a preset in this browser under a two-word alien name: the sound (kit, crossfeed, FX and sends) and the song (pattern, perform dials, tempo, velocity, accent, master), and loading it brings all of that back. A red star by save means a randomise has changed things since the last save or load. ‹ and › step through the presets; untick bpm beside them to keep the current tempo when a preset loads (everything else still loads); while playing, a new preset comes in at the start of the next bar. Presets opens the preset manager: load, delete, and star favourites; export favourites downloads them as a file, and favourites sent in that way are built into the next release. Open .snd there loads an LXR kit file as the current sound, and export .snd downloads it as an LXR kit file (.SND, without the crossfeed, which the hardware doesn't have).</p>
