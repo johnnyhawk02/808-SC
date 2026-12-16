@@ -250,16 +250,16 @@ void Processor::pageCache(const juce::String& text) {
         const int cpus = juce::SystemStats::getNumCpus();
         const int n = juce::jlimit(1, 4, cpus / 2 - 1);
         cachePool = std::make_unique<juce::ThreadPool>(juce::ThreadPoolOptions {}
-            .withThreadName("808 SC hits").withNumberOfThreads(n).withThreadPriority(juce::Thread::Priority::low));
+            .withThreadName("808 SC hits").withNumberOfThreads(n).withDesiredThreadPriority(juce::Thread::Priority::low));
     }
     auto stop = std::make_shared<std::atomic<bool>>(false);
     cacheJobs[job] = stop;
     const std::string id = m["id"].str();
     const Json values = m["values"];
     const int variants = (int) m["variants"].num(1);
-    cachePool->addJob([this, job, id, values, variants, stop] {
+    cachePool->addJob(std::function<void()>([this, job, id, values, variants, stop] {
         auto ev = [job, &id](const char* t) { Json e = Json::object(); e.set("type", "cacheJob"); e.set("job", (double) job); e.set("t", t); e.set("id", id); return e; };
-        if (stop->load()) return juce::ThreadPoolJob::jobHasFinished;
+        if (stop->load()) return;
         auto last = std::chrono::steady_clock::now() - std::chrono::seconds(1);
         BuiltCache out;
         const bool ok = buildCache(id, values, variants, [&](int done, int total) {
@@ -272,14 +272,13 @@ void Processor::pageCache(const juce::String& text) {
             }
             return true;
         }, out);
-        if (stop->load()) return juce::ThreadPoolJob::jobHasFinished;
-        if (!ok) { Json e = ev("error"); e.set("message", "could not make the hits for " + id); cacheEvent(std::move(e)); return juce::ThreadPoolJob::jobHasFinished; }
+        if (stop->load()) return;
+        if (!ok) { Json e = ev("error"); e.set("message", "could not make the hits for " + id); cacheEvent(std::move(e)); return; }
         Json e = ev("done");
         e.set("info", std::move(out.info));
         e.set("pcm", tagged(out.pcm.data(), out.pcm.size() * 2, "ArrayBuffer"));
         cacheEvent(std::move(e));
-        return juce::ThreadPoolJob::jobHasFinished;
-    });
+    }));
 }
 void Processor::cacheEvent(Json ev) { std::lock_guard<std::mutex> g(cacheOutLock); cacheOut.push_back(std::move(ev)); }
 void Processor::stopCacheJobs() {

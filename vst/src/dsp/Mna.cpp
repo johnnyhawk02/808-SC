@@ -124,7 +124,6 @@ void Circuit::buildK() {
     perm.assign((size_t) n, 0); permK.assign((size_t) k, 0);
     y.assign((size_t) n, 0.0); e.assign((size_t) n, 0.0);
     Gi.assign((size_t) (n * n), 0.0);
-    nzBuf.assign((size_t) n, 0);
     haveK = true;
 }
 
@@ -237,13 +236,11 @@ static void gaussSolve(double* M, double* b, int nn) {
 }
 
 bool Circuit::newton(std::vector<double>& rbv, int maxIter, double tolerance) {
-    // y = Gi rb: only the columns of rb's nonzero entries (the sources, the caps' and the devices' nodes)
+    // y = Gi rb
     const double* rb = rbv.data(); double* yv = y.data(); const double* Gp = Gi.data(); double* vv = v.data();
-    int* nz = nzBuf.data(); int m = 0;
-    for (int j = 0; j < n; j++) if (rb[j] != 0) nz[m++] = j;
     for (int i = 0; i < n; i++) {
         const double* G = Gp + i * n; double s = 0;
-        for (int q = 0; q < m; q++) s += G[nz[q]] * rb[nz[q]];
+        for (int j = 0; j < n; j++) s += G[j] * rb[j];
         yv[i] = s;
     }
     bool ok = true; int it = 0;
@@ -263,8 +260,8 @@ bool Circuit::newton(std::vector<double>& rbv, int maxIter, double tolerance) {
                 const double nm = N[pI[p]]; if (nm == 0) continue;
                 const int mm = pC[p], row = pR[p] * k; const double* zr = ZK + mm * k;
                 B[pR[p]] -= nm * yv[Kp[mm]];
-                double* A = AK + row;
-                for (int j = 0; j < k; j++) A[j] += nm * zr[j];
+                double* Ar = AK + row;
+                for (int j = 0; j < k; j++) Ar[j] += nm * zr[j];
             }
             gaussSolve(AK, B, k);
             for (int j = 0; j < k; j++) w[j] = B[j];
