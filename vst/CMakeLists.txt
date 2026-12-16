@@ -55,14 +55,14 @@ juce_add_plugin(EightOEightCircuit
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   COPY_PLUGIN_AFTER_BUILD FALSE)
 
-# the sound: compiled without contracting a*b+c into fused multiply-adds (and never fast-math), so its arithmetic is the
-# JavaScript's, operation for operation
+# the sound: fused multiply-adds allowed (a little faster; the sound no longer has to match the web app's bit for bit),
+# never fast-math (the solver tests for NaN)
 set(T8_DSP
-  src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/Kit.cpp src/dsp/IrVerb.cpp src/dsp/Player.cpp src/dsp/Json.cpp)
+  src/dsp/CacheBuild.cpp src/dsp/Mna.cpp src/dsp/VoicesCircuit.cpp src/dsp/Kit.cpp src/dsp/IrVerb.cpp src/dsp/Player.cpp src/dsp/Json.cpp)
 if(MSVC)
   set_source_files_properties(${T8_DSP} PROPERTIES COMPILE_OPTIONS "/fp:precise")
 else()
-  set_source_files_properties(${T8_DSP} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
+  set_source_files_properties(${T8_DSP} PROPERTIES COMPILE_OPTIONS "-ffp-contract=fast;-fno-fast-math")
 endif()
 
 target_sources(EightOEightCircuit PRIVATE

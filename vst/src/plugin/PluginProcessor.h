@@ -8,6 +8,7 @@
 #include "dsp/Player.h"
 #include <atomic>
 #include <map>
+#include <mutex>
 
 namespace t8 {
 
@@ -54,6 +55,7 @@ public:
     void pageIdb(const juce::String& json);        // IndexedDB: { op: put | delete | clear, db, store, key, value }
     void pageSession(const juce::String& json);    // the page's whole state, as a preset
     void pageReady(bool ready);
+    void pageCache(const juce::String& json);      // a voice's new cached hits: { op: start, job, id, values, variants } | { op: stop, job }
     void attachEditor(Editor* e) { editor = e; }
 
 private:
@@ -97,6 +99,13 @@ private:
     int globalDirty = 0;
     Editor* editor = nullptr;
     std::atomic<bool> ready { false };
+
+    // cached hits made here, in C++ on a few low-priority threads (in the browser the page's Web Workers make them)
+    void cacheEvent(Json ev);                      // (any thread) for the page, with the next batch
+    void stopCacheJobs();
+    std::unique_ptr<juce::ThreadPool> cachePool;
+    std::map<int, std::shared_ptr<std::atomic<bool>>> cacheJobs; // (message thread) job -> stop flag
+    std::mutex cacheOutLock; std::vector<Json> cacheOut;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Processor)
 };

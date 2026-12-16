@@ -124,6 +124,7 @@ void Circuit::buildK() {
     perm.assign((size_t) n, 0); permK.assign((size_t) k, 0);
     y.assign((size_t) n, 0.0); e.assign((size_t) n, 0.0);
     Gi.assign((size_t) (n * n), 0.0);
+    nzBuf.assign((size_t) n, 0);
     haveK = true;
 }
 
@@ -210,47 +211,78 @@ bool Circuit::step(int maxIter, double tolerance) {
     return ok;
 }
 
-bool Circuit::newton(std::vector<double>& rb, int maxIter, double tolerance) {
-    for (int i = 0, r = 0; i < n; i++, r += n) {
-        double s = 0;
-        const double* G = &Gi[(size_t) r];
-        for (int j = 0; j < n; j++) s += G[j] * rb[(size_t) j];
-        y[(size_t) i] = s;
+// Gaussian elimination with partial pivoting on M x = b, in place (b becomes x): the Newton step's small k x k
+// system, solved in one pass (no separate factor and solve)
+static void gaussSolve(double* M, double* b, int nn) {
+    for (int kk = 0; kk < nn; kk++) {
+        int piv = kk; double mx = std::abs(M[kk * nn + kk]);
+        for (int i = kk + 1; i < nn; i++) { const double a = std::abs(M[i * nn + kk]); if (a > mx) { mx = a; piv = i; } }
+        if (piv != kk) { for (int j = kk; j < nn; j++) std::swap(M[kk * nn + j], M[piv * nn + j]); std::swap(b[kk], b[piv]); }
+        double d = M[kk * nn + kk]; if (d == 0 || d != d) d = 1e-18;
+        const double inv = 1 / d; const double* Rk = M + kk * nn;
+        for (int i = kk + 1; i < nn; i++) {
+            double* Ri = M + i * nn;
+            const double f = Ri[kk] * inv;
+            if (f == 0) continue;
+            for (int j = kk + 1; j < nn; j++) Ri[j] -= f * Rk[j];
+            b[i] -= f * b[kk];
+        }
+        M[kk * nn + kk] = d;
+    }
+    for (int i = nn - 1; i >= 0; i--) {
+        const double* Ri = M + i * nn; double s = b[i];
+        for (int j = i + 1; j < nn; j++) s -= Ri[j] * b[j];
+        b[i] = s / Ri[i];
+    }
+}
+
+bool Circuit::newton(std::vector<double>& rbv, int maxIter, double tolerance) {
+    // y = Gi rb: only the columns of rb's nonzero entries (the sources, the caps' and the devices' nodes)
+    const double* rb = rbv.data(); double* yv = y.data(); const double* Gp = Gi.data(); double* vv = v.data();
+    int* nz = nzBuf.data(); int m = 0;
+    for (int j = 0; j < n; j++) if (rb[j] != 0) nz[m++] = j;
+    for (int i = 0; i < n; i++) {
+        const double* G = Gp + i * n; double s = 0;
+        for (int q = 0; q < m; q++) s += G[nz[q]] * rb[nz[q]];
+        yv[i] = s;
     }
     bool ok = true; int it = 0;
-    std::vector<double>& w = wk;
     if (k > 0) {
         ok = false;
         const size_t np = patIdx.size(); const int kk = k * k;
+        double* N = Nk.data(); double* R = rk.data(); double* AK = Ak.data(); double* B = bk.data(); double* w = wk.data();
+        const double* ZK = Zkk.data(); const int* Kp = K.data(); const int* pI = patIdx.data(); const int* pR = patRow.data(); const int* pC = patCol.data();
         for (; it < maxIter; it++) {
-            for (size_t p = 0; p < np; p++) Nk[(size_t) patIdx[p]] = 0;
-            for (int a = 0; a < k; a++) rk[(size_t) a] = 0;
+            for (size_t p = 0; p < np; p++) N[pI[p]] = 0;
+            for (int a = 0; a < k; a++) R[a] = 0;
             stampDyn(Nk, k);
             stampNonlinear(Nk, rk, k);
-            for (int i = 0; i < kk; i++) Ak[(size_t) i] = 0;
-            for (int a = 0; a < k; a++) { Ak[(size_t) (a * k + a)] = 1; bk[(size_t) a] = rk[(size_t) a]; }
+            for (int i = 0; i < kk; i++) AK[i] = 0;
+            for (int a = 0; a < k; a++) { AK[a * k + a] = 1; B[a] = R[a]; }
             for (size_t p = 0; p < np; p++) {
-                const double nm = Nk[(size_t) patIdx[p]]; if (nm == 0) continue;
-                const int m = patCol[p], row = patRow[p] * k, zr = m * k;
-                bk[(size_t) patRow[p]] -= nm * y[(size_t) K[(size_t) m]];
-                for (int j = 0; j < k; j++) Ak[(size_t) (row + j)] += nm * Zkk[(size_t) (zr + j)];
+                const double nm = N[pI[p]]; if (nm == 0) continue;
+                const int mm = pC[p], row = pR[p] * k; const double* zr = ZK + mm * k;
+                B[pR[p]] -= nm * yv[Kp[mm]];
+                double* A = AK + row;
+                for (int j = 0; j < k; j++) A[j] += nm * zr[j];
             }
-            factor(Ak, permK, k);
-            lusolve(Ak, permK, k, bk, w);
+            gaussSolve(AK, B, k);
+            for (int j = 0; j < k; j++) w[j] = B[j];
             for (int a = 0; a < k; a++) {
-                double s = y[(size_t) K[(size_t) a]];
-                const int zr = a * k;
-                for (int j = 0; j < k; j++) s += Zkk[(size_t) (zr + j)] * w[(size_t) j];
-                v[(size_t) K[(size_t) a]] = s;
+                double s = yv[Kp[a]];
+                const double* zr = ZK + a * k;
+                for (int j = 0; j < k; j++) s += zr[j] * w[j];
+                vv[Kp[a]] = s;
             }
             if (linError() < tolerance) { ok = true; break; }
         }
-        for (int i = 0, zr = 0; i < n; i++, zr += k) {
-            double s = y[(size_t) i];
-            for (int j = 0; j < k; j++) s += Z[(size_t) (zr + j)] * w[(size_t) j];
-            v[(size_t) i] = s;
+        const double* Zp = Z.data();
+        for (int i = 0; i < n; i++) {
+            const double* zr = Zp + i * k; double s = yv[i];
+            for (int j = 0; j < k; j++) s += zr[j] * w[j];
+            vv[i] = s;
         }
-    } else v = y;
+    } else std::copy(yv, yv + n, vv);
     itersN = it;
     return ok;
 }

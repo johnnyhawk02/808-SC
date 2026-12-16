@@ -109,6 +109,7 @@ private:
     std::vector<int> K, patIdx, patRow, patCol;
     int k = 0; size_t nDev = 0;
     std::vector<double> Z, Zkk, Nk, rk, Ak, wk, bk, y, e, Gi;
+    std::vector<int> nzBuf;
     int itersN = 0;
 };
 
