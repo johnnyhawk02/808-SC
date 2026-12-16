@@ -150,17 +150,35 @@ bool Kit::usesCircuit(const int* ids, int count) const {
     for (int k = 0; k < count; k++) { const int i = ids[k]; if (model[(size_t) i] == 0 || circuit[(size_t) i]->awake()) return true; }
     return false;
 }
+// the voices in groups that share nothing while they render, so the groups can render side by side: each pair (one
+// circuit on the TR-808, cut by the other's hit), and the closed hat before the open one (its envelope chokes it).
+// Heaviest first, so the threads finish together (with all 16 live: hats 23%, cymbal 23%, clap/maracas 10%, snare 8%,
+// cowbell 8%, the rest 2-4% of a core each)
+static const int GROUPS[10][3] = { { 15, 14, -1 }, { 13, -1 }, { 10, 11, -1 }, { 1, -1 }, { 12, -1 }, { 0, -1 },
+    { 8, 9, -1 }, { 2, 5, -1 }, { 3, 6, -1 }, { 4, 7, -1 } };
+static constexpr int NGROUPS = 10;
+void Kit::renderGroup(int g, float* const* split, int n) {
+    for (const int* p = GROUPS[g]; *p >= 0; p++) {
+        const int i = *p;
+        voices[(size_t) i]->render(split[i], n);
+        // the model that isn't selected finishes any tail it was playing
+        Voice* other = model[(size_t) i] ? (Voice*) circuit[(size_t) i].get() : (Voice*) cached[(size_t) i].get();
+        if (other->awake()) other->render(split[i], n);
+    }
+}
 void Kit::render(float* const* split, int n) {
     if (usesCircuit(NOISE_IDX, 6)) noise->render(n);
     const bool met = usesCircuit(METAL_IDX, 4);
     metal->active = [met] { return met; };
     metal->render(n);
-    for (int i : ORDER) voices[(size_t) i]->render(split[i], n);
-    for (int i = 0; i < 16; i++) {
-        Voice* other = model[(size_t) i] ? (Voice*) circuit[(size_t) i].get() : (Voice*) cached[(size_t) i].get();
-        // (circuit first, then cached, as the JS walks its models)
-        if (model[(size_t) i]) { if (other->awake()) other->render(split[i], n); }
-        else if (other->awake()) other->render(split[i], n);
+    // side by side only when several circuits are running (a cached hit costs next to nothing)
+    int live = 0;
+    for (int i = 0; i < 16; i++) if (circuit[(size_t) i]->awake()) live++;
+    if (runner && live >= 3) {
+        struct Ctx { Kit* k; float* const* split; int n; } ctx { this, split, n };
+        runner->run(NGROUPS, [](void* c, int g) { auto* x = static_cast<Ctx*>(c); x->k->renderGroup(g, x->split, x->n); }, &ctx);
+    } else {
+        for (int g = 0; g < NGROUPS; g++) renderGroup(g, split, n);
     }
 }
 

@@ -33,6 +33,8 @@ public:
     // the host's tempo, without touching the pattern (seq's tempo part)
     void setTempo(double b) { bpm = b; }
     void setOutRate(double outRate) { ratio = REAL_FS / outRate; }
+    // the 808's voices side by side on these threads (the plugin's), or on the calling thread (none)
+    void setRunner(TaskRunner* r) { runner = r; if (k808) k808->runner = r; }
 
     struct Recorded { std::vector<float> L, R; };
 private:
@@ -82,6 +84,7 @@ private:
     double duckEnv = 0, duckAt = 1, duckMin = 1;
     std::array<float, 6> lvl {}; int lvlN = 0; bool lvlOn = false;
     // the 808 voices
+    TaskRunner* runner = nullptr;
     std::unique_ptr<Kit> k808; std::array<int, 7> t808; std::array<std::string, 16> want808;
     std::array<std::array<float, 64>, 16> b808 {}, vbuf {}; std::array<double, 16> vpk {};
     std::array<VMix, 16> vmix; bool hasLanes = false; std::vector<Lane> lanes; int lanePages = 1;

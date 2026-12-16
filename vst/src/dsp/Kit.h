@@ -46,6 +46,13 @@ private:
     int last = -1; uint32_t rng = 0x9e3779b9; double rate = 1;
 };
 
+// runs n independent tasks, possibly on several threads, and returns when all are done (the plugin's is in
+// src/plugin/VoiceThreads.h; with none, the kit renders on the calling thread)
+struct TaskRunner {
+    virtual ~TaskRunner() = default;
+    virtual void run(int n, void (*fn)(void* ctx, int task), void* ctx) = 0;
+};
+
 extern const char* const VOICE_IDS[16];
 int voiceIndex(const std::string& id);
 
@@ -67,7 +74,9 @@ public:
     std::array<Voice*, 16> voices {};
     std::array<int, 16> model {}; // 0 circuit, 1 cached
     std::array<double, 16> accentAmt {};
+    TaskRunner* runner = nullptr;
 private:
+    void renderGroup(int g, float* const* split, int n);
     bool usesCircuit(const int* ids, int count) const;
 };
 

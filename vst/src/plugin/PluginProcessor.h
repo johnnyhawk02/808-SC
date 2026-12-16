@@ -6,6 +6,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "dsp/Player.h"
+#include "VoiceThreads.h"
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -33,6 +34,7 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void audioWorkgroupContextChanged(const juce::AudioWorkgroup& wg) override { voiceThreads.setWorkgroup(wg); }
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -75,6 +77,7 @@ private:
     bool isPerInstanceKey(const std::string& k) const;
 
     // audio thread
+    VoiceThreads voiceThreads;                     // (before the players: they render on it)
     std::unique_ptr<Player> player;
     std::atomic<Player*> pendingPlayer { nullptr };
     Spsc<Json> toAudio { 32768 }, toMessage { 32768 }, trash { 32768 };

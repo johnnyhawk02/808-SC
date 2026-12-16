@@ -79,6 +79,7 @@ bool Processor::isBusesLayoutSupported(const BusesLayout& l) const {
 }
 void Processor::prepareToPlay(double sampleRate, int block) {
     outRate = sampleRate;
+    voiceThreads.prepare(block, sampleRate);
     if (player) player->setOutRate(sampleRate);
     if (auto* p = pendingPlayer.load()) p->setOutRate(sampleRate);
     if ((int) scratchL.size() < block) { scratchL.resize((size_t) block); scratchR.resize((size_t) block); }
@@ -87,6 +88,7 @@ void Processor::prepareToPlay(double sampleRate, int block) {
 // ---- a player made here: the page's start-up defaults, the shipped hits, then the latest of each message ----
 std::unique_ptr<Player> Processor::freshPlayer(bool withSnapshot) {
     auto p = std::make_unique<Player>(outRate);
+    p->setRunner(&voiceThreads);
     std::vector<Json> msgs;
     {
         Json m = msgOf("map808"); Json map = Json::array();

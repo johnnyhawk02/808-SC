@@ -3,6 +3,14 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.47.0
+
+- VST3: one 808 SC uses several cores. When three or more sounds are playing their live circuits, the voices render
+  side by side: up to three realtime helper threads (the cores less two), joined to the host's audio workgroup on
+  macOS, take the kit's ten voice groups (each pair together, the closed hat before the open one, heaviest first) with
+  the audio thread. The sound is the same to the bit. With all 16 live, each block takes about a third of the time it
+  did (the hats and the cymbal, a quarter each, are now the slowest part); with only cached hits playing nothing changes.
+
 ## 0.46.0
 
 - VST3: a sound's new hits (after a knob or part change, random, factory) are made by the plugin's own C++ instead of

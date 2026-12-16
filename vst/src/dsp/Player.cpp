@@ -220,6 +220,7 @@ void Player::spacer(const float* key, float* XL, float* XR) {
 void Player::ensureKit() {
     if (k808) return;
     k808 = std::make_unique<Kit>(REAL_FS);
+    k808->runner = runner;
     for (int i = 0; i < 16; i++) { k808->setModel(VOICE_IDS[i], "cached"); split[(size_t) i] = b808[(size_t) i].data(); }
     for (auto& v : vmix) { v.vol = 1; v.pl = std::sqrt(64 / 127.0); v.pr = std::sqrt(63 / 127.0); v.verb = 0; }
 }
