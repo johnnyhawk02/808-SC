@@ -3,6 +3,7 @@
 // For each voice: the circuit model, a normal hit then an accented one (0.6 s later), 64-sample blocks as the app's
 // player renders them, each voice into its own buffer (kit.split). Writes <id>.f32 (float32 LE).
 import { Kit, VOICES } from '../../dsp/kit.js';
+import { partParams } from '../../dsp/parts.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const out = process.argv[2] || '/tmp/ref', sr = Number(process.argv[3] || 44140), secs = Number(process.argv[4] || 1.5);
 const only = process.argv[5];
@@ -13,6 +14,10 @@ console.log('kit built', Date.now() - t0, 'ms');
 kit.setAllModels('circuit'); kit.master = 1;
 const KV = process.env.KNOBS ? Number(process.env.KNOBS) : null;
 if (KV !== null) for (const v of kit.spec()) for (const q of v.params) if (q.id !== 'accent') kit.set(v.id, q.id, q.id === 'drive' ? KV / 2 : KV);
+// PARTS=x: every schematic part's dial at x (and the list, for the C++: parts.txt)
+const PV = process.env.PARTS ? Number(process.env.PARTS) : null;
+if (PV !== null) for (const [id] of VOICES) for (const q of partParams(id)) kit.set(id, q.id, PV);
+writeFileSync(`${out}/parts.txt`, VOICES.map(([id]) => partParams(id).map((q) => `${id} ${q.id}`).join('\n')).filter(Boolean).join('\n') + '\n');
 const split = {}; for (const [id] of VOICES) split[id] = new Float32Array(64);
 kit.split = split;
 const mix = new Float32Array(64);

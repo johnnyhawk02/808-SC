@@ -13,7 +13,7 @@ public:
     void render(float* out, int n) override;
     bool awake() const override { return true; } // (no awake getter in the JS: the kit's `?? true`)
     bool ownsDriveFlag() const override { return true; }
-    Circuit ckt; Src* sw; Cap* c38; Cap* c40; Cap* cT[2]; Res* vr6; Res* vr5;
+    Circuit ckt; Src* sw; Cap* c38; Cap* c40; Cap* cT[2]; Res* vr6; Res* vr5; Res* r166; Res* r170; Cap* c45;
     OnePole hp; int pulseLeft = 0; double idle = 1e9; int oversample = 1; double dk = 1, dComp = 1;
 };
 
@@ -31,8 +31,8 @@ public:
     TomCircuit(double sr, Shared sh, const std::string& key);
     void onParam() override;
     double output() override { return s2->v[(size_t) iOut]; }
-    std::string key; Circuit *s1 = nullptr, *s2 = nullptr; Res *vrA = nullptr, *vrB = nullptr, *vr10 = nullptr, *r232 = nullptr;
-    double r232g0 = 0; int iOut = 0;
+    std::string key; Circuit *s1 = nullptr, *s2 = nullptr; Res *vrA = nullptr, *vrB = nullptr, *vr10 = nullptr;
+    bool hasNoise = false; int iOut = 0;
 };
 
 class RSCLCircuit : public CircuitVoice {
@@ -81,7 +81,7 @@ public:
     double triggerVolts(double accent) override { return voicingTrigger(accent); }
     void onParam() override;
     double output() override { return s5->v[(size_t) iOut]; }
-    void vca(Circuit& c, std::function<double(int)> src, const std::string& tag, const char* sNode);
+    void vca(Circuit& c, std::function<double(int)> src, const std::string& tag, const char* sNode, bool caps = true);
     Circuit *s1 = nullptr, *s2 = nullptr, *s3 = nullptr, *s4 = nullptr, *s5 = nullptr;
     Res *vr2 = nullptr, *vr4a = nullptr, *vr4b = nullptr, *vr6 = nullptr; int iOut = 0;
 };

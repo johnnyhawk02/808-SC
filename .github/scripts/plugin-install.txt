@@ -1,0 +1,10 @@
+808 SC: the TR-808 circuit drum machine as a VST3 plugin (Mac: Apple silicon and Intel).
+
+  Copy "808 SC.vst3" to ~/Library/Audio/Plug-Ins/VST3 (or /Library/Audio/Plug-Ins/VST3), then rescan plug-ins in
+  your DAW (Ableton Live: Settings > Plug-Ins > Rescan).
+  It isn't signed with a paid Apple certificate. If macOS refuses to open it, or says it is damaged, run this in
+  Terminal once (after copying):
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"808 SC.vst3"
+
+Your presets and settings are kept in ~/Library/Application Support/808 SC. The plugin sits beside the old
+808 Circuit plugin (it has its own plugin ID), so projects using 808 Circuit are unaffected.

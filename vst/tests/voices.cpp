@@ -16,6 +16,11 @@ int main(int argc, char** argv) {
     auto t0 = std::chrono::steady_clock::now();
     Kit kit(sr);
     if (getenv("KNOBS")) { const double kv = atof(getenv("KNOBS")); for (int i = 0; i < 16; i++) for (auto q : kit.params(i)) kit.set(VOICE_IDS[i], q.id, q.id == "drive" ? kv / 2 : kv); }
+    // every schematic part's dial (the list ref-voices.mjs wrote): KNOBS sets them too (the JS's spec() lists them), PARTS after
+    if (getenv("PARTS") || getenv("KNOBS")) {
+        const double pv = atof(getenv("PARTS") ? getenv("PARTS") : getenv("KNOBS")); std::ifstream in(ref + "/parts.txt"); std::string id, part;
+        while (in >> id >> part) kit.set(id, part, pv);
+    }
     printf("kit built %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
     std::vector<std::vector<float>> split(16, std::vector<float>(64)); float* sp[16]; for (int i = 0; i < 16; i++) sp[i] = split[(size_t) i].data();
     int bad = 0;

@@ -3,6 +3,14 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.40.0
+
+- The VST3 plugin (`vst/`) rebuilt from the web app as it is now: the same page (the Board look, circuit sounds only,
+  the schematic parts dials, the new reverbs, random sounds), and the C++ player brought up to today's `player.js`:
+  no echo, distortion, compressor or LXR code, every part's dial on the circuit voices, the noise bus's 7.2 kHz pole,
+  the clap's printed part values, the claves' capacitor loss, the cymbal's Q18 without its caps. Checked against the
+  JavaScript sample by sample. The page's CPU readout works in the plugin too. The workflow builds the Mac VST3 only.
+
 ## 0.39.0
 
 - "random sounds" is quicker to get back to the beat: it makes the sounds the pattern playing uses first (all at once,

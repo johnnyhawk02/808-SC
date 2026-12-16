@@ -1,18 +1,18 @@
 #include "PluginProcessor.h"
+#include <chrono>
 #include "PluginEditor.h"
 #include "Assets.h"
-#include "dsp/LxrTables.h"
 
 namespace t8 {
 
 // localStorage keys kept with each plugin instance (the project's sound, patterns and mix). Every other key (the preset
-// library, favourites, settings) is shared by all instances, in the user's 808 Circuit folder, as in a browser.
+// library, favourites, settings) is shared by all instances, in the user's 808 SC folder, as in a browser.
 static const char* const PER_KEYS[] = { "elixir808-tr808", "elixir808-pats", "elixir808-vmix", "elixir808-lanes", "elixir808-rush",
     "elixir808-seqgroove", "elixir808-rec", "elixir808-recmode", "elixir808-loopbars", "elixir808-nextbar", "elixir808-xy2", "elixir808-tab" };
 bool Processor::isPerInstanceKey(const std::string& k) const { for (auto* p : PER_KEYS) if (k == p) return true; return false; }
 
 static juce::File globalFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("808 Circuit").getChildFile("storage.json");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("808 SC").getChildFile("storage.json");
 }
 static std::map<std::string, std::string> readGlobal() {
     std::map<std::string, std::string> out;
@@ -23,16 +23,6 @@ static std::map<std::string, std::string> readGlobal() {
     return out;
 }
 
-// the init kit as the page sends it (app/kit.js: the init kit with the FX slot as the delay)
-static Json initKitMsg() {
-    using namespace lxr;
-    std::vector<int> kit((size_t) PAR_END_OF_SOUND_PARAMETERS, 0);
-    for (int i = 8; i < PAR_END_OF_SOUND_PARAMETERS; i++) kit[(size_t) i - 8] = INIT_KIT[i];
-    if (kit[(size_t) PAR_FX_TYPE] != FX_DELAY) { kit[(size_t) PAR_FX_TYPE] = FX_DELAY; kit[(size_t) PAR_FX_P1 + 2] = 90; kit[(size_t) PAR_FX_P1 + 3] = 50; }
-    Json v = Json::array(); for (int x : kit) v.push((double) x);
-    Json m = Json::object(); m.set("type", "kit"); m.set("values", std::move(v));
-    return m;
-}
 static Json msgOf(const char* type) { Json m = Json::object(); m.set("type", type); return m; }
 
 Processor::Processor()
@@ -72,7 +62,6 @@ void Processor::prepareToPlay(double sampleRate, int block) {
 std::unique_ptr<Player> Processor::freshPlayer(bool withSnapshot) {
     auto p = std::make_unique<Player>(outRate);
     std::vector<Json> msgs;
-    msgs.push_back(initKitMsg());
     {
         Json m = msgOf("map808"); Json map = Json::array();
         for (const char* id : { "bd", "lt", "ht", "sd", "cy", "ch", "oh" }) map.push(id);
@@ -127,12 +116,7 @@ void Processor::record(const Json& mIn) {
     Json m = mIn; m.blob.reset();
     const juce::ScopedLock sl(lock);
     auto put = [&](const std::string& k) { snapshot[k] = std::move(m); };
-    if (type == "kit") {
-        for (auto it = snapshot.begin(); it != snapshot.end();) it = it->first.rfind("01param:", 0) == 0 ? snapshot.erase(it) : std::next(it);
-        put("00kit");
-    }
-    else if (type == "param") { char k[32]; std::snprintf(k, sizeof k, "01param:%04d", (int) m["par"].num()); put(k); }
-    else if (type == "map808") put("02map808");
+    if (type == "map808") put("02map808");
     else if (type == "set808") put("03set808:" + m["id"].str() + ":" + m["param"].str());
     else if (type == "model808") put("04model808:" + m["id"].str());
     else if (type == "cache808") put("05cache808:" + m["id"].str());
@@ -150,7 +134,6 @@ void Processor::record(const Json& mIn) {
         put("07verbIr");
     }
     else if (type == "mix") put("08mix");
-    else if (type == "delay") put("09delay");
     else if (type == "rush") put("10rush");
     else if (type == "rushSet") {
         // (each one adds to the settings)
@@ -219,7 +202,7 @@ static std::string escapeForScript(std::string s) {
 }
 juce::String Processor::pageHtml() {
     auto page = readAsset("index.html"), shim = readAsset("ui/shim.js"), boot = readAsset("ui/boot.js");
-    if (!page) return "<!doctype html><meta charset=utf-8><body style='font:14px sans-serif;padding:2em'>808 Circuit: the app's files are missing (Resources/app).";
+    if (!page) return "<!doctype html><meta charset=utf-8><body style='font:14px sans-serif;padding:2em'>808 SC: the app's files are missing (Resources/app).";
     Json init = Json::object();
     init.set("rate", outRate);
     {
@@ -300,7 +283,7 @@ void Processor::audioMsg(const Json& m) {
     player->msg(m);
 }
 void Processor::locateTo(double ppq) {
-    const double len16 = lxr::REAL_FS * 60 / hostBpm / 4, q = ppq * 4;
+    const double len16 = REAL_FS * 60 / hostBpm / 4, q = ppq * 4;
     double K = std::ceil(q - 1e-7);
     if (K < 0) K = 0;
     const double D = (K - q) * len16;
@@ -335,10 +318,10 @@ void Processor::hostSync() {
         if (player->isPlaying()) player->msg(seqWith(false));
     } else if (playing && player->isPlaying() && ppq) {
         // still with the host? (a loop, a jump, or drift): where the player's next step falls, in the host's 16ths
-        const double len16 = lxr::REAL_FS * 60 / bpm / 4;
+        const double len16 = REAL_FS * 60 / bpm / 4;
         const double at = *ppq * 4 + (player->toNextStep() + player->renderLead()) / len16;
         const double want = player->currentBar() * 16.0 + player->currentStep();
-        if (std::abs(at - want) * len16 > 0.005 * lxr::REAL_FS) locateTo(*ppq);
+        if (std::abs(at - want) * len16 > 0.005 * REAL_FS) locateTo(*ppq);
     }
     if (started || stopped || bpmChanged) {
         Json ev = msgOf("host"); ev.set("playing", playing); ev.set("bpm", bpm);
@@ -382,9 +365,14 @@ void Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&
     if ((int) scratchL.size() < n) { scratchL.resize((size_t) n); scratchR.resize((size_t) n); } // (a host that lied about its block size)
     float* L = buffer.getNumChannels() > 0 ? buffer.getWritePointer(0) : scratchL.data();
     float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : scratchR.data();
+    const auto t0 = std::chrono::steady_clock::now();
     player->process(L, R, n);
     for (auto& ev : player->events) emitEvent(std::move(ev));
     player->events.clear();
+    // the DSP load: render time over the audio's own time, every ~0.5 s (the page's CPU readout, as app/audio.js sends it)
+    loadBusy += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); loadFrames += n;
+    const double sr = getSampleRate() > 0 ? getSampleRate() : 48000;
+    if (loadFrames >= sr / 2) { Json ev = msgOf("load"); ev.set("value", loadBusy / (loadFrames / sr)); emitEvent(std::move(ev)); loadBusy = 0; loadFrames = 0; }
 }
 
 // ---- the message thread ----

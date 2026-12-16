@@ -35,7 +35,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "808 Circuit"; }
+    const juce::String getName() const override { return "808 SC"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 2; }
@@ -79,6 +79,7 @@ private:
     Spsc<Player> playerTrash { 16 };
     Json lastSeq;                                  // the page's latest seq (its own transport state)
     bool hostPlaying = false; double hostBpm = 0; bool hasHost = false;
+    double loadBusy = 0, loadFrames = 0;
     double outRate = 48000;
     std::vector<float> scratchL, scratchR;
 

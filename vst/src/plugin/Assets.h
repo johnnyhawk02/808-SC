@@ -11,7 +11,7 @@ juce::File appDir();                                   // Resources/app
 std::optional<juce::MemoryBlock> readAsset(const juce::String& path); // a path under it ("/irs/plate.wav")
 juce::String mimeFor(const juce::String& path);
 
-// the shipped cached hits (bench/cache/): index.json's entries and the hits, by voice
+// the shipped cached hits (cache1/): index.json's entries and the hits, by voice
 struct Shipped {
     Json index;                                        // index.json as parsed
     std::array<std::shared_ptr<const CacheData>, 16> data;

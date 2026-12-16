@@ -4,7 +4,6 @@
 
 namespace t8 {
 
-using lxr::REAL_FS;
 static const double PI = 3.141592653589793;
 
 
@@ -16,7 +15,6 @@ static bool barOk(double b, int bar) {
     if (b > 0) return std::fmod(bar, b) == b - 1;
     return std::fmod(bar, -b) != -b - 1;
 }
-static double delaySamples(double pos, double bpm) { return 240 / bpm * std::pow(2, -7 * (1 - pos)) * REAL_FS; }
 static const double VERB_MAKEUP = 1;
 static const double G808 = 2.4, VOLT_SCALE = 1.0 / 24;
 // each 808 voice's track (BUS808), by VOICE_IDS order: bd sd lt mt ht lc mc hc rs cl cp ma cb cy oh ch
@@ -28,12 +26,9 @@ static double rushHash(int t, int pg, int s) {
 }
 
 Player::Player(double outRate) : ratio(REAL_FS / outRate), hpLog(std::log(30.0)), verb(REAL_FS) {
-    e.loadInitKit();
-    gain.fill(1); gainTo.fill(1); fxAmt.fill(1); fxAmt.fill(1);
+    gain.fill(1); gainTo.fill(1);
     for (int k = 0; k < 8; k++) spF[(size_t) k] = std::tan(PI * 60 * std::pow(2, k * 1.1) / REAL_FS);
     spG.fill(1);
-    delayPos = 1 + std::log2(3.0 / 16) / 7;
-    dist.fxType = lxr::FX_DISTORTION; dist.forceWet = true;
     t808.fill(-1);
     for (auto& s : sched) s.reserve(16);
     queue.reserve(64);
@@ -50,9 +45,7 @@ static void readPage(const Json& P, std::array<std::array<uint8_t, 16>, 7>& on, 
 
 void Player::msg(const Json& m) {
     const std::string& type = m["type"].str();
-    if (type == "param") e.setParam((int) m["par"].num(), (int) m["value"].num());
-    else if (type == "kit") { std::vector<int> v; for (auto& x : m["values"].items()) v.push_back((int) x.num()); e.loadKit(v); }
-    else if (type == "trig") { const int voice = (int) m["voice"].num(); const double vl = m["vel"].num(); hit(voice, vl, vl >= 127); gainTo[(size_t) std::min(std::max(voice, 0), 5)] = 1; }
+    if (type == "trig") { const int voice = (int) m["voice"].num(); const double vl = m["vel"].num(); hit(voice, vl, vl >= 127); gainTo[(size_t) std::min(std::max(voice, 0), 5)] = 1; }
     else if (type.size() >= 3 && type.compare(type.size() - 3, 3, "808") == 0) msg808(m);
     else if (type == "rush") { rush = m["v"].num(); if (m.has("t")) rushT = (int) m["t"].num(); }
     else if (type == "rushSet") {
@@ -62,41 +55,25 @@ void Player::msg(const Json& m) {
         take("first", rs.first); take("hp", rs.hp); take("hpTop", rs.hpTop); take("rollMs", rs.rollMs); take("hpMs", rs.hpMs);
     }
     else if (type == "mute") { const Json& mu = m["muted"]; for (size_t n = 0; n < mu.size() && n < 6; n++) muted[n] = mu[n].truthy() ? 1 : 0; }
-    else if (type == "xmod") return; // (Elixir 808: no crossfeed)
-    else if (type == "delay") delayPos = m["pos"].num();
     else if (type == "verbIr") { if (m.blob) verb.load(std::static_pointer_cast<const IrSpectra>(m.blob)); }
     else if (type == "atBar") { if (playing) atBar.push_back(m["m"]); else msg(m["m"]); }
     else if (type == "mix") {
         if (m.has("master")) {
             const Json& M = m["master"];
             auto take = [&](const char* k, double& v) { if (M.has(k)) v = M[k].num(); };
-            take("comp", master.comp); take("thresh", master.thresh); take("ratio", master.ratio); take("attack", master.attack);
-            take("release", master.release); take("makeup", master.makeup); take("duck", master.duck); take("duckRelease", master.duckRelease);
+            take("duck", master.duck); take("duckRelease", master.duckRelease);
             take("duckFx", master.duckFx); take("duckOn", master.duckOn); take("space", master.space);
         }
-        if (m["dist"].truthy()) {
-            const Json& d = m["dist"];
-            dist.distortion.type = (int) d["type"].num();
-            for (size_t i = 0; i < d["p"].size(); i++) dist.setParameter((int) i, d["p"][i].num() / 127);
-            distMix = d["mix"].num(0) / 100;
-            if (m["verb"].truthy()) {
-                const Json& v = m["verb"]; IrVerb::Knobs k;
-                if (v.has("pre")) { k.hasPre = true; k.pre = v["pre"].num(); }
-                if (v.has("low")) { k.hasLow = true; k.low = v["low"].num(); }
-                if (v.has("tone")) { k.hasTone = true; k.tone = v["tone"].num(); }
-                if (v.has("width")) { k.hasWidth = true; k.width = v["width"].num(); }
-                if (v.has("gate")) { k.hasGate = true; k.gate = v["gate"].num(); }
-                if (v.has("gfine")) { k.hasGfine = true; k.gfine = v["gfine"].num(); }
-                verb.set(k);
-            }
-            for (size_t i = 0; i < 6; i++) { sendD[i] = (float) m["sendD"][i].num(); sendR[i] = (float) m["sendR"][i].num(); }
-            const Json& echo = m["echo"];
-            echoWidth = echo["pct"].num() / 100;
-            echoSync = !(echo.has("sync") && echo["sync"].kind() == Json::Bool && !echo["sync"].truthy());
-            echoFree = echo.has("free") && !echo["free"].isNull() ? echo["free"].num() : 0.25;
-            echoFine = echo["fine"].num(0);
+        if (m["verb"].truthy()) {
+            const Json& v = m["verb"]; IrVerb::Knobs k;
+            if (v.has("pre")) { k.hasPre = true; k.pre = v["pre"].num(); }
+            if (v.has("low")) { k.hasLow = true; k.low = v["low"].num(); }
+            if (v.has("tone")) { k.hasTone = true; k.tone = v["tone"].num(); }
+            if (v.has("width")) { k.hasWidth = true; k.width = v["width"].num(); }
+            if (v.has("gate")) { k.hasGate = true; k.gate = v["gate"].num(); }
+            if (v.has("gfine")) { k.hasGfine = true; k.gfine = v["gfine"].num(); }
+            verb.set(k);
         }
-        for (size_t i = 0; i < 6; i++) fxAmt[i] = (float) m["fx"][i].num();
     }
     else if (type == "rec") {
         // recorder: free starts now; a loop waits for the first step of a bar and stops after its bars
@@ -120,7 +97,7 @@ void Player::msg(const Json& m) {
         patternOn = !(m.has("patternOn") && m["patternOn"].kind() == Json::Bool && !m["patternOn"].truthy());
         bpm = m["bpm"].num();
         if (m["groove"].truthy()) for (int t = 0; t < 7; t++) for (int s = 0; s < 16; s++) grooveOff[(size_t) t][(size_t) s] = m["groove"]["off"][(size_t) t][(size_t) s].num(0);
-        vel = m["vel"].num(); e.bpm = bpm;
+        vel = m["vel"].num();
         accGain = std::pow(10, -m["accentDb"].num() / 20);
         const bool mp = m["playing"].truthy();
         if (mp && !playing) { rushPh.reset(); rushHead = false; step = 0; bar = 0; toNext = 0; queue.clear(); fresh = true; }
@@ -244,7 +221,7 @@ void Player::ensureKit() {
     if (k808) return;
     k808 = std::make_unique<Kit>(REAL_FS);
     for (int i = 0; i < 16; i++) { k808->setModel(VOICE_IDS[i], "cached"); split[(size_t) i] = b808[(size_t) i].data(); }
-    for (auto& v : vmix) { v.vol = 1; v.pl = std::sqrt(64 / 127.0); v.pr = std::sqrt(63 / 127.0); v.echo = 0; v.verb = 0; }
+    for (auto& v : vmix) { v.vol = 1; v.pl = std::sqrt(64 / 127.0); v.pr = std::sqrt(63 / 127.0); v.verb = 0; }
 }
 void Player::msg808(const Json& m) {
     ensureKit();
@@ -267,11 +244,11 @@ void Player::msg808(const Json& m) {
         if (id >= 0) { t = BUS808[id]; for (int i = 0; i < 7; i++) if (t808[(size_t) i] == id) { t = i; break; } }
         hit(t, 127, m["acc"].truthy(), id); gainTo[(size_t) std::min(t, 5)] = 1;
     }
-    else if (type == "set808") K.set(m["id"].str(), m["param"].str(), m["value"].num());
+    else if (type == "set808") K.set(m["id"].str(), m["param"].str(), m["value"].num(0.5)); // (a part the page never set: undefined, its schematic value)
     else if (type == "vmix808") {
         const int id = voiceIndex(m["id"].str()); if (id < 0) return;
         const double pan = m["pan"].num();
-        vmix[(size_t) id] = { m["vol"].num() / 127, std::sqrt((127 - pan) / 127), std::sqrt(pan / 127), m["echo"].num() / 100, m["verb"].num() / 100 };
+        vmix[(size_t) id] = { m["vol"].num() / 127, std::sqrt((127 - pan) / 127), std::sqrt(pan / 127), m["verb"].num() / 100 };
     }
     else if (type == "model808") { const int id = voiceIndex(m["id"].str()); if (id < 0) return; want808[(size_t) id] = m["model"].str(); K.setModel(m["id"].str(), m["model"].str()); }
     else if (type == "cache808") {
@@ -334,10 +311,10 @@ void Player::render(std::array<std::array<float, 64>, 2>& dst) {
             Json hitsJ = Json::array(); for (int t : sched[(size_t) step]) hitsJ.push((double) t);
             schedule(next, next == 0 ? bar + 1 : bar, toNext + len);
             Json ev = Json::object(); ev.set("type", "step"); ev.set("step", (double) step); ev.set("bar", (double) bar);
-            ev.set("hits", next == step ? Json::array() : std::move(hitsJ)); ev.set("gr", gr); ev.set("duck", duckMin);
+            ev.set("hits", next == step ? Json::array() : std::move(hitsJ)); ev.set("duck", duckMin);
             events.push_back(std::move(ev));
             if (next != step) sched[(size_t) step].clear();
-            gr = 0; duckMin = 1;
+            duckMin = 1;
             step = next;
             if (step == 0) bar++;
             toNext += len;
@@ -380,18 +357,12 @@ void Player::render(std::array<std::array<float, 64>, 2>& dst) {
         queue.swap(keep);
     }
     clock += 64;
-    e.renderBlock();
     if (k808) render808();
     float* L = dst[0].data(); float* R = dst[1].data();
     std::fill(L, L + 64, 0.f); std::fill(R, R + 64, 0.f);
     const Master& M = master;
-    const bool isDelay = e.fx.fxType == lxr::FX_DELAY;
-    e.fx.forceWet = isDelay;
-    const double eTime = echoSync ? delaySamples(delayPos, bpm) : (1 + 1999 * echoFree) / 1000 * REAL_FS;
-    e.fx.setDelaySync(isDelay, eTime * (1 + echoFine / 10000));
-    double pk = 0;
-    if (k808) pk = vpk[0] * gainTo[(size_t) track808(0)]; // (the kick keys it)
-    pk = pk / 32768 * (k808 ? 1 : gainTo[0]);
+    // sidechain: follow the kick's level (instant attack, set release) and turn the rest down
+    const double pk = k808 ? vpk[0] * gainTo[(size_t) track808(0)] / 32768 : 0;
     duckEnv = std::max(pk, duckEnv * std::exp(-64000 / (M.duckRelease * REAL_FS)));
     const double duck0 = duckAt, duck1 = 1 - (M.duckOn ? M.duck : 0) * std::min(1.0, duckEnv / 0.3);
     duckAt = duck1; duckMin = std::min(duckMin, duck1);
@@ -399,22 +370,19 @@ void Player::render(std::array<std::array<float, 64>, 2>& dst) {
     float* XL = sp ? spL.data() : L; float* XR = sp ? spR.data() : R;
     if (sp) { spL.fill(0.f); spR.fill(0.f); } else if (spOn) { spS.fill(0); spEnv.fill(0.f); spG.fill(1.f); }
     spOn = sp;
-    // (the LXR voices are silent: their part of the mix is only the accent gain's step)
     for (int n = 0; n < 6; n++) gain[(size_t) n] = gainTo[(size_t) n];
-    float* fe = k808 ? fxExtra.data() : nullptr;
-    if (fe) {
-        fxExtra.fill(0.f);
+    // the 808 sounds: each at its pan into the mix (the kick with drum 1, the rest ducked)
+    if (k808) {
         for (int id = 0; id < 16; id++) {
             if (!vpk[(size_t) id]) continue;
             const float* b = vbuf[(size_t) id].data(); const VMix& M8 = vmix[(size_t) id];
             const int t = track808(id), c = std::min(t, 5); const bool kick = id == 0;
             const double a0 = gainTo[(size_t) c] * (kick ? 1 : duck0), a1 = gainTo[(size_t) c] * (kick ? 1 : duck1), da = (a1 - a0) / 64;
             float* OL = kick ? L : XL; float* OR = kick ? R : XR;
-            const double pl = M8.pl / 32768, pr = M8.pr / 32768, el = M8.pl * M8.echo, er = M8.pr * M8.echo;
+            const double pl = M8.pl / 32768, pr = M8.pr / 32768;
             double lv = 0;
             for (int i = 0; i < 64; i++) {
                 const double v = b[i] * (a0 + da * i); OL[i] = (float) (OL[i] + v * pl); OR[i] = (float) (OR[i] + v * pr);
-                if (el + er) { fe[2 * i] = (float) (fe[2 * i] + v * el); fe[2 * i + 1] = (float) (fe[2 * i + 1] + v * er); }
                 const double a = v < 0 ? -v : v; if (a > lv) lv = a;
             }
             lv *= std::max(pl, pr); if (lv > lvl[(size_t) c]) lvl[(size_t) c] = (float) lv;
@@ -439,13 +407,11 @@ void Player::render(std::array<std::array<float, 64>, 2>& dst) {
         }
         lvlOn = on; lvl.fill(0.f); vlv.fill(0);
     }
-    const int16_t* fx = e.renderFx(echoWidth, true, fe);
     const double fd0 = M.duckFx ? duck0 : 1, fdd = M.duckFx ? (duck1 - duck0) / 64 : 0;
     {
         // the reverb's bus: each 808 sound at its send, then mono into the convolution
         float* bi = busIn.data(); busIn.fill(0.f);
         bool any = false;
-        for (int n = 0; n < 6; n++) { const double g = sendR[(size_t) n] * gainTo[(size_t) n] * (n ? duck1 : 1); if (g) any = true; }
         if (k808) for (int id = 0; id < 16; id++) {
             const VMix& M8 = vmix[(size_t) id]; if (!M8.verb || !vpk[(size_t) id]) continue;
             any = true;
@@ -457,37 +423,7 @@ void Player::render(std::array<std::array<float, 64>, 2>& dst) {
         if (any) for (int i = 0; i < 64; i++) vi[i] = (float) (((double) bi[2 * i] + bi[2 * i + 1]) / 65536); else verbIn.fill(0.f);
         verb.bpm = bpm; verb.process(vi, L, R, VERB_MAKEUP * fd0, VERB_MAKEUP * (fd0 + fdd * 64));
     }
-    for (int i = 0; i < 64; i++) { const double g = (fd0 + fdd * i) / 32768; L[i] = (float) (L[i] + fx[2 * i] * g); R[i] = (float) (R[i] + fx[2 * i + 1] * g); }
-    if (distMix || distAt) {
-        int16_t* bi = dist.input;
-        for (int i = 0; i < 64; i++) {
-            bi[2 * i] = (int16_t) std::max(-32768.0, std::min(32767.0, jsround(L[i] * 32768.0)));
-            bi[2 * i + 1] = (int16_t) std::max(-32768.0, std::min(32767.0, jsround(R[i] * 32768.0)));
-        }
-        int16_t* bo = busOut.data(); busOut.fill(0);
-        dist.process(bo, 64);
-        const double m0 = distAt, m1 = distMix;
-        for (int i = 0; i < 64; i++) {
-            const double m = m0 + (m1 - m0) * (i + 1) / 64;
-            L[i] = (float) (L[i] + (bo[2 * i] / 32768.0 - L[i]) * m); R[i] = (float) (R[i] + (bo[2 * i + 1] / 32768.0 - R[i]) * m);
-        }
-        distAt = m1;
-    }
     if (rush > S.hp || hpOn) highPass(L, R);
-    if (M.comp) {
-        const double ca = std::exp(-1000 / (M.attack * REAL_FS)), cr = std::exp(-1000 / (M.release * REAL_FS));
-        const double slope = 1 / M.ratio - 1, mk = std::pow(10, M.makeup / 20);
-        double env = compEnv, g2 = gr;
-        for (int i = 0; i < 64; i++) {
-            const double peak = std::max(std::abs((double) L[i]), std::abs((double) R[i])) + 1e-9;
-            const double over = std::max(0.0, 20 * std::log10(peak) - M.thresh);
-            env = over + (over > env ? ca : cr) * (env - over);
-            const double g = std::pow(10, env * slope / 20) * mk;
-            L[i] = (float) (L[i] * g); R[i] = (float) (R[i] * g);
-            g2 = std::max(g2, -env * slope);
-        }
-        compEnv = env; gr = g2;
-    }
     if (rec && rec->on) {
         Rec& r = *rec;
         std::copy(L, L + 64, r.L.begin() + r.n); std::copy(R, R + 64, r.R.begin() + r.n); r.n += 64;

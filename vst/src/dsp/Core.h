@@ -26,6 +26,8 @@ inline double pitchMul(double v) { return std::pow(2.0, ((clamp(v, 0, 1) - 0.5) 
 inline double decayMul(double v) { return std::pow(DECAY_SPAN, (clamp(v, 0, 1) - 0.5) * 2); }
 inline double amtMul(double v) { return 2 * clamp(v, 0, 1); }
 inline double spanMul(double v, double span) { return std::pow(span, (clamp(v, 0, 1) - 0.5) * 2); }
+// a schematic part's dial (dsp/parts.js): x1/4 .. x4 its value, the schematic's at 0.5
+inline double partMul(double v) { return std::pow(4.0, 2 * clamp(v, 0, 1) - 1); }
 inline double spreadExp(double v) { v = clamp(v, 0, 1); return v < 0.5 ? lerp(0.25, 1, v * 2) : lerp(1, 2.5, v * 2 - 1); }
 
 // spreadFactors(freqs, s, idx): idx empty = all
@@ -71,9 +73,19 @@ public:
     // the value of knob id (def if the voice has no such knob: the JS reads undefined and each caller defaults it)
     double p(const char* id, double dflt = 0.5) const { int i = find(id); return i < 0 ? dflt : pv[(size_t) i]; }
     bool has(const char* id) const { return find(id) >= 0; }
+    // a listed knob's value, else one kept in extra (a part's), else dflt
+    double px(const char* id, double dflt) const {
+        int i = find(id); if (i >= 0) return pv[(size_t) i];
+        for (auto& e : extra) if (e.first == id) return e.second;
+        return dflt;
+    }
     virtual void set(const std::string& id, double v) {
         int i = find(id.c_str());
-        if (i < 0) { extra.push_back({ id, v }); onParam(); return; } // (a knob the voice doesn't list: kept, as the JS keeps any key)
+        if (i < 0) { // (a knob the voice doesn't list, such as a schematic part's: kept, as the JS keeps any key)
+            bool found = false; for (auto& e : extra) if (e.first == id) { e.second = v; found = true; }
+            if (!found) extra.push_back({ id, v });
+            onParam(); return;
+        }
         pv[(size_t) i] = v; onParam();
     }
     virtual void onParam() {}

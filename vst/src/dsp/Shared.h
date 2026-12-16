@@ -21,20 +21,25 @@ public:
         ckt.Op("B", "P", "P");
         ckt.setTimestep(1 / sr); ckt.settle(10);
         P = ckt.idx["P"];
+        // IC24a: R130 1M with C202 22p across it (later lots): one pole at 7.2 kHz, 130 mV rms after it
+        const double fc = 1 / (2 * M_PI * 1e6 * 22e-12);
+        k = 1 - std::exp(-2 * M_PI * fc / sr); y = 0;
+        amp = rms * std::sqrt((2 - k) / k);
     }
     double u() { uint32_t x = s; x ^= x << 13; x ^= x >> 17; x ^= x << 5; s = x; return ((double) x + 1) / 4294967297.0; }
     double gauss() { const double a = u(); const double b = u(); return std::sqrt(-2 * std::log(a)) * std::cos(2 * M_PI * b); }
     void render(int n) {
         if ((int) wn.size() < n) { wn.assign((size_t) n, 0.f); pn.assign((size_t) n, 0.f); }
         for (int i = 0; i < n; i++) {
-            const double w = gauss() * rms;
+            y += k * (gauss() * amp - y);
+            const double w = y;
             wn[(size_t) i] = (float) w; src->v = w;
             ckt.step(4, 1e-4);
             pn[(size_t) i] = (float) ckt.v[(size_t) P];
         }
     }
     double sr; uint32_t s; std::vector<float> wn, pn;
-    Circuit ckt; Src* src; int P; double rms = 0.13;
+    Circuit ckt; Src* src; int P; double rms = 0.13, k = 0, y = 0, amp = 0;
 };
 
 class MetalCircuit {
