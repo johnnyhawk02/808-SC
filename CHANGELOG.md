@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.42.0
+
+- "random sounds" no longer stops the beat or waits: every sound gets its new knobs straight away and all sixteen
+  start making their hits at once (each plays its circuit until its hits are ready, so the sound may break up for a
+  few seconds). The slim bar along the bottom shows how far along it is. Same in the VST3.
+
 ## 0.41.0
 
 - "random sounds" no longer covers the page with a progress box: a slim bar runs along the bottom of the window, with

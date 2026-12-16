@@ -280,10 +280,9 @@ function t8Undoable(ids, fn) {
   mUndo();
 }
 // the RND pop-up's sounds row: every sound at once
-// (random stops the beat, then makes new hits for the sounds the pattern playing uses first, all at once, with a
-// slim progress bar along the bottom of the window (nothing covers the page); as soon as those are made the beat starts
-// again (if it was playing) and the other sounds get theirs in the background, two at a time so the audio doesn't break
-// up. UNDO stops it all)
+// (random gives all sixteen sounds new knobs straight away and starts making all their hits at once; the beat keeps
+// playing (each sound plays its circuit until its hits are ready, so the audio may break up for a few seconds) and a
+// slim progress bar runs along the bottom of the window until they're all made. UNDO stops it)
 let t8RandRun = 0, t8RandBox = null;
 const t8Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function t8RandStop() {
@@ -297,12 +296,6 @@ function t8RandShow() {
   box.innerHTML = '<div class="m-rndwait-bar"><i></i></div><span class="m-rndwait-txt">making new sounds…</span>';
   ($('m') || document.body).append(box);
   return box;
-}
-// (the sounds with a step on in the pattern playing; none, or the generator playing: every sound)
-function t8RandUsed() {
-  const L = g8.mode === 'lanes' ? g8.lanes : null, n = 16 * (g8.lens[g8.cur] || 1);
-  const used = L ? T8_ORDER.filter((id) => L[id]?.on.slice(0, n).some(Boolean)) : [];
-  return used.length ? used : T8_ORDER.slice();
 }
 // (wait for these sounds' jobs; tick(share done 0..1, sounds ready) while waiting. false: the run was stopped)
 async function t8RandWait(run, ids, tick) {
@@ -323,32 +316,17 @@ async function t8RandWait(run, ids, tick) {
 async function t8RandomAll() {
   t8RandStop();
   const run = ++t8RandRun;
-  const wasPlaying = playing;
-  if (playing) $('play').click(); // (stop the beat: nothing is heard while the circuits render)
-  const first = t8RandUsed(), later = T8_ORDER.filter((id) => !first.includes(id));
   t8RandBox = t8RandShow();
   const bar = t8RandBox.querySelector('i'), txt = t8RandBox.querySelector('.m-rndwait-txt');
-  await Promise.all(first.map((id) => t8Random(id)));
-  const ok = await t8RandWait(run, first, (f, ready, of) => {
+  await Promise.all(T8_ORDER.map((id) => t8Random(id)));
+  const ok = await t8RandWait(run, T8_ORDER, (f, ready, of) => {
     const pc = Math.round(100 * f);
     bar.style.width = `${pc}%`; t8RandBox?.setAttribute('aria-valuenow', pc);
     txt.textContent = ready < of ? `making new sounds · ${ready} of ${of} ready` : 'done';
   });
   if (!ok) return;
-  await t8Sleep(150);
-  if (run !== t8RandRun) return;
-  if (t8RandBox) { t8RandBox.remove(); t8RandBox = null; }
-  if (wasPlaying && !playing) $('play').click();
-  // the rest, in the background, two at a time
-  const queue = later.slice();
-  const lane = async () => {
-    while (queue.length && run === t8RandRun) {
-      const id = queue.shift();
-      await t8Random(id);
-      if (!(await t8RandWait(run, [id]))) return;
-    }
-  };
-  await Promise.all([lane(), lane()]);
+  await t8Sleep(300);
+  if (run === t8RandRun && t8RandBox) { t8RandBox.remove(); t8RandBox = null; }
 }
 $('m-snd-rand').addEventListener('click', () => { t8RandStop(); t8Undoable(T8_IDS, t8RandomAll); });
 $('m-snd-factory').addEventListener('click', () => { t8RandStop(); t8Undoable(T8_IDS, () => T8_IDS.forEach(t8Factory)); });
