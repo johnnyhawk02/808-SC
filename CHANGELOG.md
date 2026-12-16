@@ -3,6 +3,14 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.48.1
+
+- VST3: fixes Live freezing and then quitting (abort) with 808 SC playing live circuits on several cores (0.47.0 and
+  0.48.0). A helper thread still finishing one block could take a voice group of the next block and drop it; the audio
+  thread then waited for that group for ever and Live's engine gave up. Every group handed out is now rendered, and
+  should one ever go missing the audio thread waits at most 2 ms, then carries on alone. vst/tests/threads.cpp
+  reproduces the hang with the old code (within a few blocks) and runs 300,000 blocks with the new.
+
 ## 0.48.0
 
 - VST3: resizing the plugin's window scales the whole panel to fill it, at any size (it used to stay at the size the
