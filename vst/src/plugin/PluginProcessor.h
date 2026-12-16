@@ -64,7 +64,7 @@ private:
     std::unique_ptr<Player> freshPlayer(bool withSnapshot);
     void send(Json m);                             // to the audio thread
     void hostSync();
-    void locateTo(double ppq);
+    void locateTo(double ppq, bool fromRender = false);
     void midi(const juce::MidiBuffer&);
     void audioMsg(const Json& m);                  // the audio thread's handling of one message (host overrides, then the player)
     void rebuildPatterns();

@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.43.1
+
+- VST3: the bar's first hit no longer plays twice when the host loops back (from the second time round). On a loop
+  the plugin re-synced to the host and played step 1 again, though it had just played it a few ms ahead.
+
 ## 0.43.0
 
 - Saved sounds: each sound's card has a "saved" line under its parts. Type a name and SAVE keeps the sound as it is

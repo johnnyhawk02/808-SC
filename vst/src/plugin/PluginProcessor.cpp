@@ -317,13 +317,17 @@ void Processor::audioMsg(const Json& m) {
     }
     player->msg(m);
 }
-void Processor::locateTo(double ppq) {
-    const double len16 = REAL_FS * 60 / hostBpm / 4, q = ppq * 4;
+// fromRender: count from where the player has rendered to (renderLead ahead of the output), so a step already played in
+// that stretch is not played again (a host loop back to a step's start, which re-fired the bar's first hit). On a start
+// it counts from the output instead, so a hit on the start's own step still plays (at most renderLead late).
+void Processor::locateTo(double ppq, bool fromRender) {
+    const double len16 = REAL_FS * 60 / hostBpm / 4, lead = player->renderLead();
+    const double q = ppq * 4 + (fromRender ? lead / len16 : 0);
     double K = std::ceil(q - 1e-7);
     if (K < 0) K = 0;
     const double D = (K - q) * len16;
     const long k = (long) K;
-    player->locate((int) (k % 16), (int) (k / 16), D - player->renderLead());
+    player->locate((int) (k % 16), (int) (k / 16), fromRender ? D : D - lead);
 }
 void Processor::hostSync() {
     auto* ph = getPlayHead();
@@ -356,7 +360,7 @@ void Processor::hostSync() {
         const double len16 = REAL_FS * 60 / bpm / 4;
         const double at = *ppq * 4 + (player->toNextStep() + player->renderLead()) / len16;
         const double want = player->currentBar() * 16.0 + player->currentStep();
-        if (std::abs(at - want) * len16 > 0.005 * REAL_FS) locateTo(*ppq);
+        if (std::abs(at - want) * len16 > 0.005 * REAL_FS) locateTo(*ppq, true);
     }
     if (started || stopped || bpmChanged) {
         Json ev = msgOf("host"); ev.set("playing", playing); ev.set("bpm", bpm);
