@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.37.0
+
+- "random sounds" makes all sixteen sounds at once again: it stops the beat first, shows a progress bar over the page
+  (percent and how many sounds are ready), and starts the beat again when they're all made if it was playing. HIDE
+  closes the bar and leaves the rest to finish in the background; UNDO stops it.
+
 ## 0.36.0
 
 - "random sounds" switches every sound off first (level to 0), and brings each one's level back as soon as its new
