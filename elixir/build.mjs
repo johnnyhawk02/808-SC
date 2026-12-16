@@ -29,7 +29,7 @@ for (const p of presets) if (p.v !== PRESET_V) throw new Error(`presets/: ${p.na
 // order as one classic script (each file sees the ones before it)
 const APP = ['kit', 'audio', 'groove-types', 'perform-state', 'sound', 'randomise', 'steps', 'presets', 'midi', 'preset-manager', 'recorder',
   'grooves', 'styles', 'mixer', 'fx', 'master', 'perform-knobs', 'rush-set', 'pc4', 'main',
-  'mobile', 'mobile-pages', 'mobile-density', 'mobile-presets', 'mobile-record', 'mobile-mix', 'irverb', 'mobile-seq', 'mobile-extras', 'mobile-xy', 'mobile-settings', 'mobile-slots', 'mobile-setup', 'mobile-rush', 'mobile-user', 'mobile-help', 'desktop-menu', 'desktop-seq', 'desktop-mix', 'desktop-presets', 'desktop-mute', 'desktop-rdepth', 'desktop-keys', 'tr808', 'tr808-grid', 'tr808-mix', 'tr808-state', 'mobile-glass'];
+  'mobile', 'mobile-pages', 'mobile-density', 'mobile-presets', 'mobile-record', 'mobile-mix', 'irverb', 'mobile-seq', 'mobile-extras', 'mobile-xy', 'mobile-settings', 'mobile-slots', 'mobile-setup', 'mobile-rush', 'mobile-user', 'mobile-help', 'desktop-menu', 'desktop-seq', 'desktop-mix', 'desktop-presets', 'desktop-mute', 'desktop-rdepth', 'desktop-keys', 'tr808', 'tr808-grid', 'tr808-mix', 'tr808-state', 'tr808-sounds', 'mobile-glass'];
 const app = APP.map((f) => read(`app/${f}.js`)).join('');
 
 const page = read('index.src.html')

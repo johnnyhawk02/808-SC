@@ -3,6 +3,15 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.43.0
+
+- Saved sounds: each sound's card has a "saved" line under its parts. Type a name and SAVE keeps the sound as it is
+  (its knobs, its parts and its cached hits); pick it from the list to load it straight back, hits and all, with no
+  render (UNDO puts the sound back); x forgets it. Kept in this browser.
+- A sound library behind it: every set of hits made is kept (the newest 80, plus every saved sound's), so going back
+  to knobs rendered before (a saved sound, UNDO, a beat preset loaded again) plays at once instead of rendering again.
+- VST3: the same, with the library shared by every instance in the user's 808 SC folder (not saved in the project).
+
 ## 0.42.0
 
 - "random sounds" no longer stops the beat or waits: every sound gets its new knobs straight away and all sixteen

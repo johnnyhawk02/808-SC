@@ -149,23 +149,22 @@ self.onmessage = ({ data: { id, values, variants } }) => {
 };`], { type: 'text/javascript' }));
   return new Worker(t8WorkerUrl);
 }
-// one worker per voice being cached, so several voices render on several cores
+// one worker per voice being cached, so several voices render on several cores. Hits made before at these very knobs
+// (and hit count) come back from the sound library (app/tr808-sounds.js) instead, at once, with no render
 function t8MakeCache(id) {
   if (t8Jobs[id] && !t8Jobs[id].error) return;
   const j = (t8Jobs[id] = { done: 0, total: 0 }); t8Draw();
-  const w = t8Worker(); j.w = w; j.knobs = { ...t8.values[id] };
+  j.knobs = { ...t8.values[id] };
   const fail = (msg) => {
-    w.terminate(); j.error = msg; t8Draw();
+    j.w?.terminate(); j.error = msg; t8Draw();
     setTimeout(() => { if (t8Jobs[id] === j) { delete t8Jobs[id]; t8Draw(); } }, 6000);
   };
-  w.onerror = (e) => { e.preventDefault?.(); fail(e.message || 'worker failed'); };
-  w.onmessage = async ({ data: m }) => {
-    if (m.t === 'progress') { j.done = m.done; j.total = m.total; t8Draw(); return; }
-    if (m.t === 'error') { fail(m.message); return; }
-    w.terminate(); delete t8Jobs[id];
-    const entry = { info: m.info, pcm: m.pcm, date: Date.now() };
+  const done = async (entry, fresh) => {
+    if (t8Jobs[id] !== j) return;
+    delete t8Jobs[id];
     t8Custom[id] = entry; t8Missing.delete(id);
     t8DbDo('readwrite', (st) => st.put(entry, id)).catch((err) => console.warn('could not save 808 cache', err));
+    if (fresh) t8LibPut(id, entry);
     await t8Loading[id]; // a shipped load in flight must not land after ours
     t8Sent.delete(id); delete t8Loading[id];
     // (a knob moved while it rendered: those hits are old, so render again and keep the circuit meanwhile)
@@ -173,7 +172,19 @@ function t8MakeCache(id) {
     if (t8.models[id] !== 'sc') t8SetModel(id, 'cached'); // (unless it was switched to synthetic meanwhile)
     else t8Draw();
   };
-  w.postMessage({ id, values: { ...t8.values[id] }, variants: t8Hits });
+  const render = () => {
+    if (t8Jobs[id] !== j) return;
+    const w = t8Worker(); j.w = w;
+    w.onerror = (e) => { e.preventDefault?.(); fail(e.message || 'worker failed'); };
+    w.onmessage = ({ data: m }) => {
+      if (m.t === 'progress') { j.done = m.done; j.total = m.total; t8Draw(); return; }
+      if (m.t === 'error') { fail(m.message); return; }
+      w.terminate();
+      done({ info: m.info, pcm: m.pcm, date: Date.now() }, true);
+    };
+    w.postMessage({ id, values: { ...t8.values[id] }, variants: t8Hits });
+  };
+  t8LibGet(t8LibKey(id, j.knobs, t8Hits)).then((hit) => (hit ? done({ info: hit.info, pcm: hit.pcm, date: Date.now() }, false) : render()), render);
 }
 // more (or fewer) hits a cache: sounds with their own hits get new ones at the new count
 function t8SetHits(n) {

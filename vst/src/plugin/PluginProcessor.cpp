@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include <cctype>
 #include <chrono>
 #include "PluginEditor.h"
 #include "Assets.h"
@@ -21,6 +22,28 @@ static std::map<std::string, std::string> readGlobal() {
     const Json j = Json::parse(f.loadFileAsString().toStdString());
     for (auto& kv : j.entries()) if (kv.second.isString()) out[kv.first] = kv.second.str();
     return out;
+}
+
+// IndexedDB databases shared by every instance, kept in the user's 808 SC folder (sounds/, a file a key) rather than with
+// the project: the sound library (app/tr808-sounds.js: saved sounds' hits and hits made before), which may run to tens of MB
+static bool isSharedDb(const std::string& db) { return db == "808sc-sounds"; }
+static juce::File sharedDbDir(const std::string& db, const std::string& st) {
+    return globalFile().getParentDirectory().getChildFile(juce::String(db) + "." + juce::String(st));
+}
+static juce::String keyFileName(const std::string& key) {
+    static const char* hex = "0123456789abcdef";
+    std::string out;
+    for (unsigned char c : key) { if (std::isalnum(c)) out += (char) c; else { out += '_'; out += hex[c >> 4]; out += hex[c & 15]; } }
+    return juce::String(out) + ".json";
+}
+static Json readSharedDb(const std::string& db, const std::string& st) {
+    Json m = Json::object();
+    for (auto& f : sharedDbDir(db, st).findChildFiles(juce::File::findFiles, false, "*.json")) {
+        bool ok = false;
+        const Json e = Json::parse(f.loadFileAsString().toStdString(), &ok);
+        if (ok && e["key"].isString()) m.set(e["key"].str(), e["value"]);
+    }
+    return m;
 }
 
 static Json msgOf(const char* type) { Json m = Json::object(); m.set("type", type); return m; }
@@ -186,6 +209,16 @@ void Processor::pageStore(const juce::var& change) {
 void Processor::pageIdb(const juce::String& text) {
     const Json op = Json::parse(text.toStdString());
     const std::string kind = op["op"].str(), db = op["db"].str(), st = op["store"].str(), key = op["key"].str();
+    if (isSharedDb(db)) {
+        const juce::File dir = sharedDbDir(db, st);
+        if (kind == "put") {
+            dir.createDirectory();
+            Json e = Json::object(); e.set("key", key); e.set("value", op["value"]);
+            dir.getChildFile(keyFileName(key)).replaceWithText(juce::String::fromUTF8(e.dump().c_str()));
+        } else if (kind == "delete") dir.getChildFile(keyFileName(key)).deleteFile();
+        else if (kind == "clear") for (auto& f : dir.findChildFiles(juce::File::findFiles, false, "*.json")) f.deleteFile();
+        return;
+    }
     const juce::ScopedLock sl(lock);
     Json& s = idb.at(db).at(st);
     if (kind == "put") s.set(key, op["value"]);
@@ -214,7 +247,9 @@ juce::String Processor::pageHtml() {
         for (auto& kv : store) merged[kv.first] = kv.second;
         Json st = Json::object(); for (auto& kv : merged) st.set(kv.first, kv.second);
         init.set("store", std::move(st));
-        init.set("idb", idb);
+        Json all = idb;
+        { Json d = Json::object(); d.set("hits", readSharedDb("808sc-sounds", "hits")); all.set("808sc-sounds", std::move(d)); }
+        init.set("idb", std::move(all));
         init.set("session", session.empty() ? Json() : Json(session));
     }
     const Shipped& sh = shipped();

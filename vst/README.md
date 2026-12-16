@@ -18,7 +18,8 @@ The web app (`elixir/`, at the site's root) as a JUCE plugin, the same in every 
   notes (36 kick, 38 snare, 42/46 hats, toms, 49 cymbal...) play the tracks.
 - Storage: what the page keeps in the browser is kept by the plugin. This instance's sound, patterns and mix go with
   the project; the preset library and settings are shared by every instance, in `808 SC/storage.json` in the
-  user's application data folder. A new instance starts from the last state used.
+  user's application data folder. A new instance starts from the last state used. The sound library (saved sounds' hits and hits made before)
+  is shared too, in `808 SC/808sc-sounds.hits/`, one file a set of hits, and is not saved with the project.
 - Files the page would download (recordings, kits, favourites) open a save dialog.
 
 ## Downloads

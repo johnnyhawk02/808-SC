@@ -295,6 +295,23 @@ body { background: #06140f; }
 #m.m .m-g8-side .m-808-v > .m-808-parts { grid-area: 3 / 1 / 4 / -1; gap: 10px; padding: 14px 0 16px; border-top: var(--rule); }
 #m.m .m-808-pset { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 0; }
 #m.m .m-g8-side .m-808-v > .m-808-foot { grid-area: 5 / 1 / 6 / -1; }
+/* its saved sounds (app/tr808-sounds.js): one line in the space under the parts */
+#m.m .m-g8-side .m-808-v > .m-808-snds { grid-area: 4 / 1 / 5 / -1; align-self: start; padding: 12px 0; border-top: var(--rule); }
+.m-808-snds { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.m-808-all .m-808-snds { display: none; }
+#m.m .m-808-snds .m-808-ptitle { margin-right: 4px; }
+#m.m .m-808-snds select, #m.m .m-808-snds input, #m.m .m-808-snds button { min-height: 26px; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; font: inherit; font-size: var(--fs-s); letter-spacing: .04em; }
+#m.m .m-808-sndpick { flex: 1 1 0; min-width: 0; padding: 0 6px; background: var(--pit); cursor: pointer; }
+#m.m .m-808-sndpick option { color: #111; background: #fff; }
+#m.m .m-808-sndpick:disabled { color: var(--muted); cursor: default; }
+#m.m .m-808-sndname { flex: 1 1 0; min-width: 0; padding: 0 8px; background: var(--pit); }
+#m.m .m-808-sndname::placeholder { color: var(--muted); opacity: .7; }
+#m.m .m-808-snds select:focus, #m.m .m-808-sndname:focus { outline: none; border-color: var(--ink); }
+#m.m .m-808-snds button { padding: 0 10px; background: none; cursor: pointer; }
+#m.m .m-808-sndsave { border-color: var(--ink) !important; font-size: 10px !important; font-weight: 600; letter-spacing: .1em !important; text-transform: uppercase; }
+#m.m .m-808-snds button:active { background: var(--ink); color: var(--panel); }
+#m.m .m-808-sndx:hover:not(:disabled) { color: var(--spot-hot); }
+#m.m .m-808-sndx:disabled { color: var(--muted); opacity: .5; cursor: default; }
 .m-808-foot { display: flex; align-items: center; gap: 10px; min-width: 0; }
 #m.m .m-808-foot { padding-top: 11px; border-top: var(--rule); }
 #m.m .m-808-status { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: 1; text-align: left; overflow: visible; }
