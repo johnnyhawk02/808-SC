@@ -1,6 +1,7 @@
 # Builds 808 SC as a VST3 plugin (vst/) for macOS (universal: Apple silicon and Intel). Johnny uses the VST3 only, so
 # the AU, the standalone app and the Windows and Linux builds are off (vst/CMakeLists.txt can still build them).
-# On plugin-* branches, pull requests and by hand the build is kept as the run's artifact; on main, a version
+# On pull requests and by hand the build is kept as the run's artifact; a push to a plugin-* branch also puts it in a
+# pre-release, v<version>-test; on main, a version
 # (dsp/version.js) that has no release yet is published as a GitHub release: https://github.com/johnnyhawk02/808-SC/releases/latest
 name: Plugin
 on:
@@ -86,7 +87,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +100,12 @@ jobs:
         run: |
           V=$(sed -n "s/.*VERSION = '\(.*\)'.*/\1/p" dsp/version.js)
           ls -la out
+          # a plugin-* branch: a pre-release to test, v<version>-test, replaced on each push
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            gh release delete "v$V-test" --yes --cleanup-tag 2>/dev/null || true
+            gh release create "v$V-test" out/* --title "808 SC $V (test build, ${GITHUB_REF_NAME})" --notes "Test build from ${GITHUB_REF_NAME}." --target "$GITHUB_SHA" --prerelease
+            exit 0
+          fi
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" out/* --clobber
           else
