@@ -263,8 +263,8 @@ bool Circuit::newton(std::vector<double>& rbv, int maxIter, double tolerance) {
                 const double nm = N[pI[p]]; if (nm == 0) continue;
                 const int mm = pC[p], row = pR[p] * k; const double* zr = ZK + mm * k;
                 B[pR[p]] -= nm * yv[Kp[mm]];
-                double* A = AK + row;
-                for (int j = 0; j < k; j++) A[j] += nm * zr[j];
+                double* Ar = AK + row;
+                for (int j = 0; j < k; j++) Ar[j] += nm * zr[j];
             }
             gaussSolve(AK, B, k);
             for (int j = 0; j < k; j++) w[j] = B[j];
