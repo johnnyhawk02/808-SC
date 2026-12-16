@@ -98,6 +98,7 @@ public:
     virtual void release() { choke(); }
 
     double sr;
+    double trigScale = 1; // (the trigger's level times this: the cache builder's +-1.5% per hit)
     std::vector<ParamSpec> params;
     std::vector<double> pv;
     std::vector<std::pair<std::string, double>> extra;
