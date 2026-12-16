@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.39.0
+
+- "random sounds" is quicker to get back to the beat: it makes the sounds the pattern playing uses first (all at once,
+  progress bar over the page), starts the beat again as soon as those are ready, then makes the other sounds in the
+  background, two at a time. The default pattern is back in about 8 s instead of 20. HIDE now just closes the bar.
+
 ## 0.38.0
 
 - A new look, the Board: the screen is a green circuit board with white silkscreen lettering (JetBrains Mono) and gold
