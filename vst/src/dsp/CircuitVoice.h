@@ -109,7 +109,7 @@ public:
         for (auto& c : stages) { feedAll(*c, i); c->step(); }
     }
     void fire(Src* sw, double accent, double width = TRIG_WIDTH) {
-        sw->v = triggerVolts(accent); sw->on = true; sw->left = (int) std::max(1.0, jsround(width * sr));
+        sw->v = triggerVolts(accent) * trigScale; sw->on = true; sw->left = (int) std::max(1.0, jsround(width * sr));
         sw->c->touch();
         idle = 0; quiet = 0; cutLeft = 0;
     }

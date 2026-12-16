@@ -57,7 +57,7 @@ void BDCircuit::onParam() {
     ckt.touch();
 }
 void BDCircuit::trigger(double accent) {
-    sw->v = busVoltage(accent);
+    sw->v = busVoltage(accent) * trigScale;
     sw->on = true; ckt.touch();
     pulseLeft = (int) jsround(TRIG_WIDTH * sr * oversample);
     idle = 0;
