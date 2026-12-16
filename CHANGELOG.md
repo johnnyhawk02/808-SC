@@ -3,6 +3,12 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.45.0
+
+- CPU hog: a button by the cpu readout. While it's lit, every sound plays live on the circuit, every hit simulated
+  fresh, and no cached hits play. Heavy (freeze the track in the DAW if it breaks up). Turning it off puts the cached
+  hits back, and re-caches any sound edited meanwhile.
+
 ## 0.44.0
 
 - Paired voices, as on the TR-808: low tom and low conga, mid tom and mid conga, high tom and high conga, rim shot and

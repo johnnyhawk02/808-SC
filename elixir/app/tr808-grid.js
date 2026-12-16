@@ -204,6 +204,13 @@ for (const id of T8_ORDER) t8Card(id, $('m-g8-side'));
 // sound, or another page), it is cached at its new knobs and plays that. Just picking a sound keeps it cached.
 // Picking circuit by hand keeps it on the circuit; a sound on SC stays on SC (every knob plays live there).
 let g8Auto = null, g8Quiet = 0; // { id, moved }
+// CPU hog (the button by the cpu readout): every sound plays on the circuit, all the time, no cached hits. The sounds
+// keep their own model (t8.models) and caches; turning it off puts them back, re-caching those edited meanwhile.
+const G8_HOG_KEY = '808sc-cpuhog';
+let g8Hog = false, g8HogEdited = [];
+try { const h = JSON.parse(localStorage.getItem(G8_HOG_KEY) || 'null'); if (h) { g8Hog = !!h.on; g8HogEdited = h.edited || []; } } catch (e) {}
+const g8HogSave = () => { try { localStorage.setItem(G8_HOG_KEY, JSON.stringify({ on: g8Hog, edited: g8HogEdited })); } catch (e) {} };
+function g8HogDirty(id) { if (!g8HogEdited.includes(id)) { g8HogEdited.push(id); g8HogSave(); } }
 // (kept in the browser, so a reload in the middle of an edit still caches that sound)
 const G8_AUTO_KEY = '808sc-autocache';
 const g8AutoSave = () => { try { if (g8Auto) localStorage.setItem(G8_AUTO_KEY, JSON.stringify(g8Auto)); else localStorage.removeItem(G8_AUTO_KEY); } catch (e) {} };
@@ -217,6 +224,7 @@ function g8Unauto() {
   else if (t8.models[a.id] === 'circuit') g8SetModel(a.id, 'cached');
 }
 function g8Edit(id, moved) {
+  if (g8Hog) { if (moved) g8HogDirty(id); return; } // (CPU hog: already on the circuit; cached again when it's turned off)
   if (g8Auto?.id !== id) {
     g8Unauto();
     if (t8.models[id] === 'sc') return;
@@ -379,3 +387,26 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('m-prepop').hi
 { const draw = mDrawPresets; mDrawPresets = function () { draw.apply(this, arguments); g8PreName(); }; }
 $('kit').addEventListener('change', g8PreName);
 g8PreName();
+
+// ---- CPU hog ----
+{
+  const setModel = t8SetModel;
+  // while it's on, a sound set to cached (a cache that finished, a preset) is noted but keeps playing the circuit
+  t8SetModel = function (id, m) {
+    if (g8Hog && m === 'cached') { t8.models[id] = m; t8Save(); send({ type: 'model808', id, model: 'circuit' }); t8Draw(); return; }
+    return setModel(id, m);
+  };
+  const apply = (boot) => {
+    const b = $('m-hog'); b.setAttribute('aria-pressed', String(g8Hog)); b.classList.toggle('m-hog-on', g8Hog);
+    if (g8Hog) { g8Unauto(); for (const id of T8_IDS) if (t8.models[id] !== 'sc') send({ type: 'model808', id, model: 'circuit' }); return; }
+    if (boot) return;
+    const edited = g8HogEdited; g8HogEdited = []; g8HogSave();
+    for (const id of T8_IDS) {
+      if (t8.models[id] !== 'cached') continue;
+      if (edited.includes(id)) { send({ type: 'model808', id, model: 'circuit' }); t8MakeCache(id); } // (circuit until its new hits are ready)
+      else setModel(id, 'cached');
+    }
+  };
+  $('m-hog').addEventListener('click', () => { g8Hog = !g8Hog; g8HogSave(); apply(false); });
+  apply(true);
+}

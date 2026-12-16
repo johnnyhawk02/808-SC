@@ -517,3 +517,8 @@ body { background: #06140f; }
 #m.m .m-rndwait-bar { background: var(--trace-2); }
 #m.m .m-rndwait-bar i { background: var(--spot-hot); }
 #m.m .m-rndwait-txt { color: var(--muted); font-size: 10px; }
+
+/* CPU hog (by the cpu readout): lit red while every sound plays live on the circuit */
+#m.m .m-allmodels { display: flex; align-items: center; gap: 8px; }
+#m.m .m-hog { padding: 3px 6px; border: 1px solid var(--muted); border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; line-height: 1.1; white-space: nowrap; cursor: pointer; }
+#m.m .m-hog.m-hog-on { border-color: var(--red); background: var(--red); color: #fff; font-weight: 700; }

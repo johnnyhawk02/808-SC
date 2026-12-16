@@ -52,7 +52,7 @@
     <b class="m-pagename" id="m-pagename" aria-live="polite">perform</b>
   </header>
   <section class="m-card m-trans">
-    <div class="m-allmodels" id="m-allmodels"><output class="m-cpu" id="m-cpu" title="CPU: how much of the real-time budget the sound takes (100% = one core, dropouts)"><i>cpu</i><b>–</b></output></div>
+    <div class="m-allmodels" id="m-allmodels"><button class="m-hog" id="m-hog" type="button" aria-pressed="false" title="CPU hog: every sound plays live on the circuit, every hit simulated fresh (no cached hits). Heavy: freeze the track in your DAW if it breaks up">cpu hog</button><output class="m-cpu" id="m-cpu" title="CPU: how much of the real-time budget the sound takes (100% = one core, dropouts)"><i>cpu</i><b>–</b></output></div>
     <button class="m-play" id="m-play" type="button" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/><rect class="i-stop" x="5.5" y="5.5" width="13" height="13" rx="2"/></svg><span>play</span></button>
     <button class="m-rec" id="m-rec" type="button" aria-pressed="false" aria-label="Record"><i></i><span id="m-rec-t">rec</span></button>
     <button class="m-rec m-loop" id="m-loop" type="button" aria-pressed="false" aria-label="Record a loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h9a4 4 0 0 1 0 8h-1"/><path d="M17 17H8a4 4 0 0 1 0-8h1"/><path d="M14 4l3 3-3 3"/><path d="M10 20l-3-3 3-3"/></svg><span id="m-loop-t">loop</span></button>
