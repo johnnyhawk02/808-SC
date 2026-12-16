@@ -3,6 +3,13 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.44.0
+
+- Paired voices, as on the TR-808: low tom and low conga, mid tom and mid conga, high tom and high conga, rim shot and
+  claves, hand clap and maracas each share one voice, so a hit on one cuts the other (a 10 ms fade). At most 11 sounds
+  ring at once, and a cut circuit goes to sleep, so the circuit's CPU with every sound playing live drops by about a
+  fifth (103% to 84% of a core in the plugin's C++ with all 16 hit on every step).
+
 ## 0.43.1
 
 - VST3: the bar's first hit no longer plays twice when the host loops back (from the second time round). On a loop

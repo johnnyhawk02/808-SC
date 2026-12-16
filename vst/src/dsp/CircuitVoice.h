@@ -111,8 +111,10 @@ public:
     void fire(Src* sw, double accent, double width = TRIG_WIDTH) {
         sw->v = triggerVolts(accent); sw->on = true; sw->left = (int) std::max(1.0, jsround(width * sr));
         sw->c->touch();
-        idle = 0; quiet = 0;
+        idle = 0; quiet = 0; cutLeft = 0;
     }
+    // the other sound of its pair took the circuit (as on the TR-808): a 10 ms fade, then asleep, so only one of the two runs
+    void release() override { if (awake() && !cutLeft) cutLeft = cutLen = (int) std::max(1.0, jsround(0.01 * sr)); }
     void trigger(double accent) override { fire(switches[0], accent); }
     bool awake() const override { return !(idle > minAwake * sr && quiet > sleepAfter * sr); }
     bool ownsDriveFlag() const override { return true; }
@@ -126,7 +128,11 @@ public:
         if (ownMetal) ownMetal->render(n);
         for (int i = 0; i < n; i++) {
             tick(i);
-            const double y = dcBlock.tick(dk == 1 ? output() : railClip(output()) * dComp);
+            double y = dcBlock.tick(dk == 1 ? output() : railClip(output()) * dComp);
+            if (cutLeft) {
+                y *= (double) --cutLeft / cutLen;
+                if (!cutLeft) { idle = 1e9; quiet = 1e9; out[i] += (float) y; post(i, n - i, false); return; }
+            }
             out[i] += y;
             post(i, 1, true);
             quiet = std::abs(y) < 5e-3 ? quiet + 1 : 0;
@@ -138,6 +144,7 @@ public:
     std::vector<std::unique_ptr<Circuit>> stages;
     std::vector<Src*> switches;
     double idle = 1e9, quiet = 0, sleepAfter = 0.2, minAwake = 0.25;
+    int cutLeft = 0, cutLen = 1;
     OnePole dcBlock;
     std::map<std::string, std::vector<PartEl*>> parts;
     std::vector<std::unique_ptr<PartEl>> partEls;

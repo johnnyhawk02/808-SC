@@ -167,8 +167,11 @@ export class CircuitVoice extends Voice {
   fire(sw, accent, width = TRIG_WIDTH) {
     sw.v = this.triggerVolts(accent); sw.on = true; sw.left = Math.max(1, Math.round(width * this.sr));
     sw.c.touch();
-    this.idle = 0; this.quiet = 0;
+    this.idle = 0; this.quiet = 0; this.cutLeft = 0;
   }
+  // the other sound of its pair took the circuit (as on the TR-808: lt/lc, mt/mc, ht/hc, rs/cl, cp/ma):
+  // a 10 ms fade, then asleep, so only one of the two runs
+  release() { if (this.awake && !this.cutLeft) this.cutLeft = this.cutLen = Math.max(1, Math.round(0.01 * this.sr)); }
   trigger(accent = 0) { this.fire(this.switches[0], accent); }
   get awake() { return !(this.idle > this.minAwake * this.sr && this.quiet > this.sleepAfter * this.sr); }
   render(out, n) {
@@ -177,7 +180,11 @@ export class CircuitVoice extends Voice {
     this.ownMetal?.render(n);
     for (let i = 0; i < n; i++) {
       this._tick(i);
-      const y = this.dcBlock.tick(this.dk === 1 ? this.output() : railClip(this.output()) * this.dComp);
+      let y = this.dcBlock.tick(this.dk === 1 ? this.output() : railClip(this.output()) * this.dComp);
+      if (this.cutLeft) {
+        y *= --this.cutLeft / this.cutLen;
+        if (!this.cutLeft) { this.idle = 1e9; this.quiet = 1e9; out[i] += y; this.post?.(i, n - i, false); return; }
+      }
       out[i] += y;
       this.post?.(i, 1, true);
       this.quiet = Math.abs(y) < 5e-3 ? this.quiet + 1 : 0; // 5 mV: ~-68 dB below a 12 V peak

@@ -9,6 +9,7 @@ const HELP = [
   ['sounds', 'the sound', `<p>Every sound is the circuit:</p>
 <ul><li>the 808's schematic simulated part by part, sample by sample. Live it's heavy (a busy pattern can need most of a CPU core), so it plays hits it rendered in advance, at almost no CPU. Level, snap and accent stay live; while you turn the other knobs the sound plays on the circuit so you hear them, and when you move on to another sound or page it renders fresh hits at those settings by itself, then goes back to its hits. It records one hit (plus an accented one) by default; <b>cached hits per sound</b> in the options menu (or settings) records 4, 8 or 16 for more variety, and re-records the sounds you've edited. A reload part-way through an edit still caches that sound.</li>
 </ul>
+<p>As on the TR-808, the toms and congas of each pitch, the rim shot and claves, and the hand clap and maracas each share one voice: a hit on one cuts the other off.</p>
 <p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns red at 80%.</p>`],
   ['grid', 'grid: patterns and sounds', `<p>Eight patterns (the <b>1</b> to <b>8</b> buttons, or keys 1 to 8), each a lane for each of the sixteen sounds, sixteen steps a bar and up to four bars.</p>
 <ul><li>Press a step and drag across others to paint: starting on an empty step puts notes on, on a full one takes them off. With cmd (ctrl) held it puts accents on or takes them off.</li>

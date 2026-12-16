@@ -49,6 +49,10 @@ const METAL_IDS = ['cb', 'cy', 'oh', 'ch'];
 // CH renders before OH so the circuit OH can read CH's envelope (choke)
 const ORDER = VOICES.map(([id]) => id).filter((id) => id !== 'oh').concat('oh');
 
+// the TR-808's shared voices: the tom and conga of each pitch, rim shot and claves, clap and maracas
+// (one circuit each on the real thing, picked by a switch), so only one of a pair sounds at a time
+export const PAIR = { lt: 'lc', lc: 'lt', mt: 'mc', mc: 'mt', ht: 'hc', hc: 'ht', rs: 'cl', cl: 'rs', cp: 'ma', ma: 'cp' };
+
 export class Kit {
   // opts.circuits = false skips building the circuit models (UI-only copies)
   constructor(sr, opts = {}) {
@@ -146,6 +150,9 @@ export class Kit {
       this.sc.oh?.choke();
       if (this.model.ch !== 'circuit') this.circuit.oh?.choke?.();
     }
+    // like the TR-808, each pair shares one voice: a hit on one cuts the other (PAIR)
+    const o = PAIR[id];
+    if (o && !this.solo) { this.circuit[o]?.release?.(); this.cached[o]?.choke(); }
     v.trigger(accent * (this.fx[id]?.accent ?? 1));
   }
   // one voice model into mix. DRIVE: the circuit models (and their cached

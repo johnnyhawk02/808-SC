@@ -94,6 +94,8 @@ public:
     virtual bool awake() const { return true; }
     virtual bool ownsDriveFlag() const { return false; }
     virtual void choke() {}
+    // the other sound of its pair took the voice (Kit::fire): fades it out; cached hits fade as a choke does
+    virtual void release() { choke(); }
 
     double sr;
     std::vector<ParamSpec> params;

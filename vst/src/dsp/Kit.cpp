@@ -141,6 +141,9 @@ void Kit::fire(const std::string& id, double accent) {
         cached[14]->choke();
         if (model[15] != 0) circuit[14]->choke();
     }
+    // like the TR-808, each pair shares one voice (lt/lc, mt/mc, ht/hc, rs/cl, cp/ma): a hit on one cuts the other
+    static const int PAIR[16] = { -1, -1, 5, 6, 7, 2, 3, 4, 9, 8, 11, 10, -1, -1, -1, -1 };
+    if (const int o = PAIR[i]; o >= 0) { circuit[(size_t) o]->release(); cached[(size_t) o]->choke(); }
     voices[(size_t) i]->trigger(accent * accentAmt[(size_t) i]);
 }
 bool Kit::usesCircuit(const int* ids, int count) const {
