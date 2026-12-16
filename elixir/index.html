@@ -29,14 +29,14 @@
 })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1b1d1a">
+<meta name="theme-color" content="#0e3b2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="description" content="808 SC: a drum machine playing the TR-808 voices as circuit simulations.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <style>
 /* Elixir: one flat mustard panel per tab on a green bench. Ink type and outlines, red for hits
    and accents, blue for the groove. Plain shapes only: pills, rounded rects, thin rings. */
@@ -2196,11 +2196,519 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 .m-rndwait-bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .15s linear; }
 .m-rndwait-txt { font-size: 12px; font-variant-numeric: tabular-nums; }
 .m-rndwait-stop { justify-self: end; }
+/* ==== 808 SC: the Board look (0.38.0) ====
+   The whole screen as the circuit board itself: green solder mask, white silkscreen lettering in JetBrains Mono, gold
+   pads on traces for the steps (a square pad on each beat's first step), gold dials with a ring of ticks, square
+   trimmers for the schematic parts, slide-pot level faders with LED meters, and a row of step LEDs over the lanes.
+   This sheet comes last (build.mjs), over the sheets before it: they still lay the pages out, this one draws them and
+   moves the page tabs up into the title line. The colours are variables on .m: the stylesheet's are the green board
+   with gold pads; options › board colour and pad colour (tr808.js: t8Panel, t8Spot) set others inline. */
+
+/* ---- the board's colours and type ----
+   --panel the solder mask, --pit the dark of a hole or a well, --ink the silkscreen, --muted the silkscreen's small
+   print, --line and --trace the outlines and rules (bright and plain), --trace-2 a trace under the mask, --trace-hi
+   and --ring-hi the picked lane's trace and empty pads, --spot the pads, --spot-hot a pad lit, --red an LED */
+.m {
+  --panel: #0e3b2e; --pit: #0a2e24; --ink: #e8eee6; --muted: #a9c0b2; --line: #5e9981; --trace: #2f7a5f; --trace-2: #1c5a45; --trace-hi: #3e9172; --ring-hi: #4fa584;
+  --spot: #d8b15a; --spot-hot: #f6dc96; --on-spot: #0e3b2e; --red: #ff6b4a; --shade: rgba(3, 18, 13, .72);
+  --tint: rgba(232, 238, 230, .07); --tint-2: rgba(232, 238, 230, .12); --ghost: rgba(232, 238, 230, .12); --led: var(--ink); --glow: 14, 59, 46; --rule: 1px solid var(--trace);
+  --display: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --body: var(--display); --mono: var(--display);
+  --fs-xs: 9.5px; --fs-s: 10.5px; --fs-m: 11px; --fs-l: 14px;
+  /* (a dial's width, and the three sizes of a step's pad: empty, on, accent) */
+  --knob: 64px; --pad-0: 10px; --pad: 22px; --pad-acc: 24px;
+}
+body { background: #06140f; }
+.fit body { background: var(--board, #0e3b2e); }
+#m.m { background: var(--panel); border: 0; border-radius: 0; box-shadow: none; color: var(--ink);
+  font-family: var(--body); font-size: var(--fs-s); font-weight: 500; line-height: 1.2; letter-spacing: .03em; -webkit-font-smoothing: antialiased; }
+.win #m.m { border-radius: 6px; box-shadow: 0 0 0 1px #04100b, 0 12px 44px rgba(0, 0, 0, .6); }
+#m.m::after { content: none; }
+#m.m button, #m.m input, #m.m select, #m.m output { font-family: inherit; letter-spacing: inherit; }
+#m.m .m-card { background: none; border: 0; border-radius: 0; box-shadow: none; }
+/* (nothing casts the old glass's shadow) */
+#m.m .m-vtrack i, #m.m .m-gr i b, #m.m .m-seq-steps i::after, #m.m .m-seq-steps i::before { filter: none; }
+#m.m ::selection { background: var(--spot); color: var(--on-spot); }
+#m.m ::-webkit-scrollbar { width: 6px; height: 6px; }
+#m.m ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+#m.m ::-webkit-scrollbar-track { background: transparent; }
+#m.m * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#m.m a { color: var(--ink); }
+#m.m a:hover { color: var(--spot); }
+
+/* ---- keys: a dark well with a plain outline; the one on or chosen is a gold pad ---- */
+#m.m .m-btn, #m.m .m-toggle, #m.m .m-pload, #m.m .m-irbtn, #m.m .m-tabs button, #m.m .m-808-acts button {
+  background: var(--pit) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: 3px; box-shadow: none !important;
+  font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-shadow: none; opacity: 1; transition: none; }
+#m.m .m-btn:hover, #m.m .m-toggle:hover, #m.m .m-pload:hover, #m.m .m-irbtn:hover, #m.m .m-tabs button:hover, #m.m .m-808-acts button:hover { border-color: var(--ink) !important; }
+#m.m .m-btn:active, #m.m .m-toggle:active, #m.m .m-irbtn:active, #m.m .m-808-acts button:active { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--panel) !important; }
+#m.m .m-big, #m.m .m-toggle[aria-pressed="true"], #m.m .m-tabs button[aria-selected="true"], #m.m .m-plist li.cur .m-pload,
+#m.m .m-rs-tabs .m-btn[aria-selected="true"], #m.m .m-voice .m-btn[aria-selected="true"], #m.m .m-ch-list .m-btn[aria-pressed="true"], #m.m .m-looplens .m-btn[aria-pressed="true"],
+#m.m .m-ccp .m-btn[aria-pressed="true"] {
+  background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; font-weight: 700; }
+#m.m .m-big:active { background: var(--spot-hot) !important; border-color: var(--spot-hot) !important; color: var(--on-spot) !important; }
+#m.m .m-btn:disabled, #m.m .m-toggle:disabled { opacity: 1; color: var(--muted) !important; border-color: var(--trace) !important; background: none !important; cursor: default; }
+#m.m button:focus-visible, #m.m .m-vtrack:focus-visible, #m.m select:focus-visible, #m.m input:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+#m.m .m-btn { font-size: var(--fs-s) !important; }
+#m.m .m-toggle { font-size: var(--fs-s) !important; }
+
+/* a checkbox: a gold pad with a tick when on, an empty well when off */
+#m.m .m-chk { gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; }
+#m.m .m-chk i { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--pit); box-shadow: none; }
+#m.m .m-chk input:checked + i { border-color: var(--spot);
+  background: var(--spot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='%230a2e24' stroke-width='2'/%3E%3C/svg%3E") center / 14px 14px no-repeat; }
+#m.m .m-chk input:focus-visible + i { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+/* a field to type in or pick from: a dark well */
+#m.m .m-pname, #m.m .m-psearch, #m.m .m-irpick select { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--pit); color: var(--ink);
+  font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+#m.m .m-pname::placeholder, #m.m .m-psearch::placeholder { color: var(--muted); opacity: 1; }
+#m.m .m-pname:focus, #m.m .m-psearch:focus { outline: 1px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+#m.m .m-irpick select option, #m.m .m-irpick select optgroup { color: #111; background: #fff; }
+
+/* a heading with its controls; a section's name in the pads' colour, spaced like a silkscreen legend */
+#m.m .m-chead b, #m.m .m-fx-row > b, #m.m .m-fxhead b, #m.m .m-prepop-head b, #m.m .m-userhead, #m.m .m-808-ptitle, #m.m .m-pgroup, #m.m .m-mutes-head b, #m.m .m-dens > b {
+  font-size: var(--fs-s) !important; font-weight: 700; letter-spacing: .16em !important; text-transform: uppercase; color: var(--spot); opacity: 1; }
+#m.m .m-note { font-size: var(--fs-s); line-height: 1.45; color: var(--muted); letter-spacing: .02em; }
+
+/* ---- dials: a ring of eleven ticks (the ones up to the value lit), a dark body with a silkscreen edge and a gold
+   rotor with its pointer. The ring is ::before, its lit ticks the i, the body and rotor ::after (turned to the value).
+   A pan dial (.m-bi) lights from the middle tick out to its side ---- */
+#m.m .m-vf.m-knob { gap: 0; }
+#m.m .m-vf.m-knob .m-vtrack { margin: 8px 0 6px; cursor: ns-resize; }
+#m.m .m-knob .m-vtrack::before, #m.m .m-knob .m-vtrack i { border-radius: 50%;
+  -webkit-mask: conic-gradient(from 221.5deg, #000 0 var(--lit, 277deg), transparent 0), radial-gradient(closest-side, transparent 84.5%, #000 86% 99%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+#m.m .m-knob .m-vtrack::before { content: ""; background: repeating-conic-gradient(from 223.4deg, var(--trace) 0 3.2deg, transparent 3.2deg 27deg); }
+#m.m .m-knob .m-vtrack i { --v: calc(var(--f) * 270deg); --lit: calc(var(--v) + min(7deg, var(--f) * 100000deg)); height: var(--k);
+  background: repeating-conic-gradient(from 223.4deg, var(--spot-hot) 0 3.2deg, transparent 3.2deg 27deg); transition: none; }
+/* (a tick lights whole, at the nearest tenth of the turn, where the browser can round) */
+@supports (width: round(nearest, 1px, 1px)) { #m.m .m-knob .m-vtrack i { --v: round(nearest, calc(var(--f) * 270deg), 27deg); } }
+#m.m .m-knob.m-bi .m-vtrack i {
+  -webkit-mask: conic-gradient(from 221.5deg, transparent 0 min(var(--v), 135deg), #000 0 calc(max(var(--v), 135deg) + 7deg), transparent 0), radial-gradient(closest-side, transparent 84.5%, #000 86% 99%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+#m.m .m-knob .m-vtrack::after { content: ""; display: block; --d: calc(var(--k) * .7); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%;
+  background: linear-gradient(var(--pit), var(--pit)) 50% 25.4% / max(2px, calc(var(--d) * .065)) 33% no-repeat,
+    radial-gradient(closest-side, var(--spot) 0 69%, var(--pit) 71% calc(100% - 1.6px), var(--ink) calc(100% - 1px) 100%);
+  transform: rotate(calc(var(--f) * 270deg - 135deg)); }
+#m.m .m-knob .m-vtrack.mod::after { transform: rotate(calc(var(--b) * 270deg - 135deg)); }
+#m.m .m-knob.held .m-vtrack::after, #m.m .m-knob .m-vtrack:hover::after { background: linear-gradient(var(--pit), var(--pit)) 50% 25.4% / max(2px, calc(var(--d) * .065)) 33% no-repeat,
+    radial-gradient(closest-side, var(--spot-hot) 0 69%, var(--pit) 71% calc(100% - 1.6px), var(--ink) calc(100% - 1px) 100%); }
+/* a dial's name over it and its value under it */
+#m.m .m-vf .m-flab { font-size: var(--fs-xs) !important; font-weight: 600; letter-spacing: .1em !important; color: var(--muted); text-transform: uppercase; line-height: 1.2; }
+#m.m .m-vf output { align-self: center; font-size: var(--fs-m) !important; font-weight: 500; letter-spacing: .03em; color: var(--ink); opacity: 1; line-height: 1.2; text-transform: uppercase; }
+#m.m .m-vf.seq .m-flab { background: var(--spot); color: var(--on-spot); padding: 0 4px; }
+
+/* ---- a schematic part: a square trimmer. The body is ::before, the mark over it (the i) shows where the printed
+   value is, and the gold slot (::after) turns to the value in use ---- */
+#m.m .m-808-pset { --knob: 40px; }
+#m.m .m-808-pset .m-vf.m-knob .m-vtrack { margin: 4px 0 4px; }
+#m.m .m-808-pset .m-knob .m-vtrack::before { --b: calc(var(--k) * .76); width: var(--b); height: var(--b); margin: calc(var(--b) / -2 + var(--k) * .05) 0 0 calc(var(--b) / -2);
+  box-sizing: border-box; border: 1px solid var(--ink); border-radius: 2px; background: var(--pit); -webkit-mask: none; mask: none; }
+#m.m .m-808-pset .m-knob .m-vtrack i { width: 6px; height: 4px; left: 50%; top: 0; margin: 0 0 0 -3px; border-radius: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); -webkit-mask: none; mask: none; }
+#m.m .m-808-pset .m-knob .m-vtrack::after { --d: calc(var(--k) * .54); margin-top: calc(var(--d) / -2 + var(--k) * .05);
+  background: linear-gradient(var(--pit), var(--pit)) 50% 4% / max(2px, calc(var(--d) * .11)) 50% no-repeat, var(--spot); }
+#m.m .m-808-pset .m-knob.held .m-vtrack::after, #m.m .m-808-pset .m-knob .m-vtrack:hover::after { background: linear-gradient(var(--pit), var(--pit)) 50% 4% / max(2px, calc(var(--d) * .11)) 50% no-repeat, var(--spot-hot); }
+#m.m .m-808-pset .m-vf .m-flab { color: var(--ink); letter-spacing: .02em !important; }
+#m.m .m-808-pset .m-vf output { font-size: var(--fs-xs) !important; color: var(--muted); text-transform: none; }
+
+/* ---- a level fader: a slide pot. The slot is ::before, the gold cap the i, and beside it the meter: --n LEDs (fourteen
+   on a card, twenty-eight on the mix page's long faders), as many lit as --m says, which counts in twenty-eighths
+   (tr808-mix.js), the top fifth red ---- */
+#m.m .m-g8-strip .m-vf:not(.m-knob), #m.m .m-808-strip .m-vf:not(.m-knob) { gap: 0; }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack {
+  width: 46px !important; margin: 8px 0 6px; background: none; overflow: visible; border-radius: 0; cursor: ns-resize; }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack::before, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack::before {
+  content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 8px; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 4px; background: var(--pit); }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack i, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack i {
+  left: 0; right: auto; width: 28px; height: 12px; bottom: calc(var(--f) * (100% - 12px)); border-radius: 2px; transition: none;
+  background: linear-gradient(var(--pit), var(--pit)) center / 100% 2px no-repeat, var(--spot); }
+#m.m .m-vf:not(.m-knob).held .m-vtrack i, #m.m .m-vf:not(.m-knob) .m-vtrack:hover i { background: linear-gradient(var(--pit), var(--pit)) center / 100% 2px no-repeat, var(--spot-hot); }
+#m.m .m-vf.held .m-vtrack { outline: 0; }
+#m.m .m-g8-meter { --m: 0; --n: 14; --leds: repeating-linear-gradient(to top, #000 0 calc(100% / var(--n) - 2px), transparent calc(100% / var(--n) - 2px) calc(100% / var(--n)));
+  position: absolute; right: 0; left: auto; top: 0; bottom: 0; width: 6px; height: auto; opacity: 1; pointer-events: none; text-decoration: none; border-radius: 0; background: none; }
+#m.m .m-g8-meter::before, #m.m .m-g8-meter::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--leds); mask: var(--leds); }
+#m.m .m-g8-meter::before { background: var(--trace-2); }
+#m.m .m-g8-meter::after { --seg: calc(var(--m) * var(--n) / 28); background: linear-gradient(to top, var(--spot-hot) 0 calc(100% * 11 / 14), var(--red) 0);
+  clip-path: inset(calc(100% - var(--seg) * 100% / var(--n)) 0 0 0); }
+@supports (width: round(up, 1px, 1px)) { #m.m .m-g8-meter::after { --seg: round(up, calc(var(--m) * var(--n) / 28), 1); } }
+
+/* a meter that runs sideways (the sidechain's duck): --n LEDs, lit from the right; --m counts the lit ones in
+   thirtieths (mobile-pages.js) */
+#m.m .m-gr { --n: 30; grid-template-columns: auto auto; justify-content: start; gap: 10px; font-size: var(--fs-s); }
+#m.m .m-gr i { width: calc(var(--n) * 12px - 2px); height: 8px; border-radius: 0; background: repeating-linear-gradient(to left, var(--trace-2) 0 10px, transparent 10px 12px); }
+#m.m .m-gr i b { --m: 0; --seg: calc(var(--m) * var(--n) / 30); width: max(0px, calc(var(--seg) * 12px - 2px)); background: repeating-linear-gradient(to left, var(--spot-hot) 0 10px, transparent 10px 12px); background-position: right; transition: none; }
+@supports (width: round(up, 1px, 1px)) { #m.m .m-gr i b { --seg: round(up, calc(var(--m) * var(--n) / 30), 1); } }
+#m.m .m-gr output { min-width: 4.5em; font-size: var(--fs-s); color: var(--muted); text-transform: uppercase; }
+/* a bar that sets a value (the randomisers' settings, the step sequencer's rows): a slot with a gold fill */
+#m.m .m-seq-len { height: 20px; border: 1px solid var(--line); border-radius: 3px; background: var(--pit); }
+#m.m .m-seq-len i { left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--w, 1)); border-radius: 1px; background: var(--spot); }
+#m.m .m-seq-lenrow { font-size: var(--fs-s); letter-spacing: .08em; color: var(--muted); }
+#m.m .m-seq-lenrow output { color: var(--ink); }
+
+/* ---- the title line: the logo and the board's revision, RND and UNDO, the page tabs in the middle, then the CPU
+   readout, play and record ---- */
+#m.m .m-top { border: 0; }
+#m.m .m-logo { height: 28px; }
+#m.m.m-dark .m-logo { filter: invert(1) brightness(.93); mix-blend-mode: screen; }
+#m.m .m-title { display: inline-flex; align-items: center; gap: 0; letter-spacing: .03em; }
+#m.m .m-title .m-ver { position: static; transform: none; width: auto; display: flex; flex-direction: column; gap: 3px; margin: 0 10px 0 12px; text-align: left;
+  font-size: var(--fs-s); font-weight: 500; letter-spacing: .03em; color: var(--ink); opacity: 1; text-transform: none; pointer-events: none; }
+#m.m .m-ver-v, #m.m .m-cpu i { font-style: normal; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-loading { position: absolute; left: 0; top: calc(100% + 3px); margin: 0; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--spot); opacity: 1; white-space: nowrap; }
+#m.m .m-rndbtn, #m.m .m-undobtn, #m.m .m-setbtn { min-height: 30px; height: 30px; padding: 0 14px !important; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-rndbtn { background: none !important; border-color: var(--ink) !important; }
+#m.m .m-rndbtn[aria-expanded="true"] { background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; }
+#m.m .m-setbtn svg { stroke-width: 1.8; }
+#m.m .m-pagename { font-size: var(--fs-s); font-weight: 700; letter-spacing: .16em; color: var(--spot); }
+/* the transport: CPU over its reading, play a gold key (silkscreen white while it runs, showing stop), record a gold
+   ring round a red lamp (the lamp pulses while it records, the time beside it) */
+#m.m .m-allmodels { display: block; }
+#m.m .m-cpu { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding: 0; font-size: var(--fs-s); font-weight: 500; letter-spacing: .03em; line-height: 1.2; text-decoration: none; }
+#m.m .m-cpu b { font-weight: 500; }
+#m.m .m-cpu.m-cpu-hot b { color: var(--red); font-weight: 700; }
+#m.m #m-play.m-play, #m.m #m-play.m-play[aria-pressed="true"] { width: 60px; min-height: 36px; height: 36px; padding: 0; border: 0 !important; border-radius: 3px; background: var(--spot) !important; color: var(--on-spot) !important; }
+#m.m #m-play.m-play[aria-pressed="true"] { background: var(--ink) !important; color: var(--panel) !important; }
+#m.m #m-play.m-play:hover { background: var(--spot-hot) !important; }
+#m.m #m-play.m-play svg { width: 20px; height: 20px; }
+#m.m #m-rec.m-rec, #m.m #m-rec.m-rec.on { min-height: 36px; height: 36px; padding: 0; gap: 8px !important; border: 0 !important; background: none !important; color: var(--ink) !important; }
+#m.m #m-rec > i, #m.m #m-rec.on > i { box-sizing: border-box; width: 36px; height: 36px; border: 4px solid var(--spot); border-radius: 50%;
+  background: radial-gradient(circle, var(--red) 0 5.5px, var(--pit) 6.5px); animation: none; }
+#m.m #m-rec:hover > i { border-color: var(--spot-hot); }
+#m.m #m-rec.on > i { background: radial-gradient(circle, var(--red) 0 7.5px, var(--pit) 8.5px); animation: b-lamp 1s steps(2, jump-none) infinite; }
+@keyframes b-lamp { to { background-color: var(--pit); background-image: radial-gradient(circle, color-mix(in srgb, var(--red) 35%, var(--pit)) 0 7.5px, var(--pit) 8.5px); } }
+@media (prefers-reduced-motion: reduce) { #m.m #m-rec.on > i { animation: none; } }
+#m.m #m-rec > span { order: -1; font-size: var(--fs-s); font-weight: 600; color: var(--red); }
+#m.m #m-rec:disabled { opacity: .4; }
+#m.m .m-loop { background: var(--pit) !important; border: 1px solid var(--line) !important; }
+
+/* the page tabs: keys in a row, the page shown a gold pad */
+#m.m > .m-tabs { border: 0; }
+#m.m > .m-tabs button { min-height: 30px; font-size: var(--fs-s) !important; font-weight: 500; letter-spacing: .12em; }
+#m.m > .m-tabs button::before, #m.m > .m-tabs button::after { content: none; }
+
+@media (min-width: 1000px) {
+  #m.m { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); gap: 12px 16px; padding: 16px 20px 18px; max-width: none; }
+  #m.m > .m-top { grid-area: 1 / 1; justify-self: start; align-self: center; position: relative; width: auto !important; display: flex; align-items: center; gap: 8px; padding: 0; }
+  #m.m > .m-tabs { grid-area: 1 / 2; align-self: center; display: flex; gap: 4px; margin: 0; padding: 0; clip-path: none; }
+  #m.m > .m-tabs button { width: 124px; height: 30px; min-height: 30px; padding: 0; background: none !important; }
+  #m.m > .m-tabs button[aria-selected="true"] { background: var(--spot) !important; }
+  #m.m > .m-card.m-trans { grid-area: 1 / 3; justify-self: end; align-self: center; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; }
+  #m.m .m-trans .m-allmodels { margin-right: 4px; }
+  #m.m .m-panel:not([data-m-panel="play"]) { grid-area: 2 / 1 / 3 / 4; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0; }
+
+  /* the randomisers' pop-up, under RND */
+  #m.m.m-rnd-open .m-pages .m-rand-card { top: 43px; left: 144px; width: 230px; padding: 6px !important; background: var(--panel); border: 1px solid var(--ink) !important; border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+  #m.m.m-rnd-open .m-rand-card .m-rand { gap: 4px; }
+  #m.m.m-rnd-open .m-rand-card .m-rand .m-btn { min-height: 34px; padding: 0 12px; text-align: left; font-size: var(--fs-s) !important; letter-spacing: .08em; }
+  #m.m .m-rand .m-btn:not(#m-undo)::before { content: none; }
+}
+
+/* ---- the grid page: the pattern keys, the step LEDs, sixteen lanes of pads on traces, then the foot ---- */
+#m.m .m-g8-card { gap: 8px 20px; padding: 0; }
+#m.m .m-g8-presets { gap: 4px; }
+#m.m .m-g8-presets .m-toggle, #m.m .m-g8-picks .m-toggle { min-height: 30px; font-size: var(--fs-m) !important; font-weight: 600; letter-spacing: .04em; }
+/* (a pattern or a sound with nothing in it: no well, a faint outline, small print) */
+#m.m .m-g8-presets .m-toggle:not(.used):not(.rec):not([aria-pressed="true"]), #m.m .m-g8-picks .m-toggle:not(.used):not([aria-pressed="true"]) {
+  background: none !important; border-color: var(--trace) !important; color: var(--muted) !important; opacity: 1; }
+#m.m .m-g8-presets .m-toggle:not(.used):not(.rec):not([aria-pressed="true"]):hover, #m.m .m-g8-picks .m-toggle:not(.used):not([aria-pressed="true"]):hover { border-color: var(--ink) !important; }
+#m.m .m-g8-presets .m-toggle.rec { background: var(--red) !important; border-color: var(--red) !important; color: var(--pit) !important; animation: g8rec 1s steps(2) infinite; }
+
+/* the lanes: a name, the four beats of four steps with a gap before each and after the last, the name again; the
+   step LEDs in a row of their own on top (tr808-grid.js: g8Col, g8Order) */
+#m.m .m-g8-grid { grid-template-columns: 30px 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px 30px;
+  grid-template-rows: 14px repeat(16, minmax(0, 1fr)); gap: 0; }
+#m.m .m-g8-lab, #m.m .m-g8-lab.sel { display: block; grid-column: auto; padding: 0; font-size: var(--fs-m) !important; font-weight: 600; letter-spacing: .04em; color: var(--muted) !important; opacity: 1; text-align: left; text-decoration: none; background: none !important; border-radius: 0; }
+#m.m .m-g8-lab.right { padding: 0; text-align: right; display: block; }
+#m.m .m-g8-lab.used { color: var(--ink) !important; }
+#m.m .m-g8-lab.sel { color: var(--spot) !important; }
+#m.m .m-g8-lab:hover { color: var(--spot-hot) !important; }
+#m.m .m-g8-lab:active { background: none !important; color: var(--spot-hot) !important; }
+/* a step: its trace through the middle (from the pad on a beat's first step, to the pad on its last), and its pad:
+   an empty ring, a gold ring with a hole when on, a solid gold pad for an accent; square on each beat's first step */
+#m.m .m-g8-cell { --tr: var(--trace-2); --ring: var(--trace); --gold: var(--spot); margin: 0; display: grid; place-items: center; border: 0 !important; border-radius: 0; opacity: 1;
+  background: linear-gradient(var(--tr), var(--tr)) center / 100% 2px no-repeat !important; }
+#m.m .m-g8-cell.beat { background-size: calc(50% + 1px) 2px !important; background-position: right center !important; }
+#m.m .m-g8-cell.end { background-size: calc(50% + 1px) 2px !important; background-position: left center !important; }
+#m.m .m-g8-cell.picked { --tr: var(--trace-hi); --ring: var(--ring-hi); }
+#m.m .m-g8-cell.now { --gold: var(--spot-hot); }
+#m.m .m-g8-cell::before { content: ""; box-sizing: border-box; width: var(--pad-0); height: var(--pad-0); border: 2px solid var(--ring); border-radius: 50%; background: var(--pit); }
+#m.m .m-g8-cell.beat::before { border-radius: 3px; }
+#m.m .m-g8-cell.on::before { width: var(--pad); height: var(--pad); border: calc(var(--pad) * .27) solid var(--gold); }
+#m.m .m-g8-cell.on.acc::before { width: var(--pad-acc); height: var(--pad-acc); border: 0; background: var(--gold); }
+#m.m .m-g8-cell:hover:not(.on)::before { border-color: var(--ink); }
+#m.m .m-g8-cell.now { outline: 0; }
+#m.m .m-g8-cell:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
+/* the step LEDs, and the playhead: a silkscreen outline round the column playing */
+.m-g8-led { width: 12px; height: 6px; justify-self: center; align-self: start; border-radius: 1px; background: var(--trace-2); pointer-events: none; }
+.m-g8-led.now { background: var(--red); box-shadow: 0 0 6px color-mix(in srgb, var(--red) 60%, transparent); }
+.m-g8-head { grid-row: 2 / -1; border: 1px solid var(--ink); pointer-events: none; z-index: 1; }
+.m-g8-head[hidden] { display: none; }
+
+/* the foot: the presets key, what plays, the bars, a bar more or less, a step left or right */
+#m.m .m-g8-foot { gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-g8-foot b { color: var(--ink); font-weight: 700; }
+#m.m .m-g8-foot .m-toggle { min-width: 32px; min-height: 32px; height: 32px; padding: 0 8px; font-size: var(--fs-s) !important; }
+#m.m .m-g8-foot #m-g8-pre { max-width: 250px; padding: 0 14px; background: none !important; border-color: var(--spot) !important; color: var(--spot) !important; font-weight: 600; letter-spacing: .08em; }
+#m.m .m-g8-foot #m-g8-pre:hover { border-color: var(--spot-hot) !important; }
+#m.m .m-g8-foot #m-g8-pre b { color: var(--ink); font-weight: 700; margin-left: .5em; }
+/* (where the line is full the presets key gives way first, down to a few letters of the name, then what plays) */
+#m.m .m-g8-foot > span:not([class]) { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 2px; overflow: hidden; text-overflow: ellipsis; letter-spacing: .05em; }
+#m.m .m-g8-foot #m-g8-pre { flex: 0 1000000 auto; min-width: 110px; }
+#m.m .m-g8-barbox { gap: 4px; margin-right: 4px; }
+#m.m .m-g8-bars { gap: 4px; margin-left: 4px; }
+#m.m .m-g8-shift { gap: 4px; }
+#m.m .m-g8-bars .m-toggle:not(.in) { opacity: 1; background: none !important; border: 1px dashed var(--line) !important; color: var(--muted) !important; }
+#m.m .m-g8-bars .m-toggle.now { outline: 1px solid var(--ink); outline-offset: 2px; }
+#m.m .m-g8-foot > .m-g8-key { display: none; }
+
+/* ---- beside the lanes: the sixteen sounds to pick from (each over its own little RND), then the picked sound's card ---- */
+#m.m .m-g8-side { gap: 6px; }
+#m.m .m-g8-picks { gap: 4px; }
+#m.m .m-g8-picks .m-toggle { border-radius: 3px 3px 0 0; }
+#m.m .m-g8-picks .m-toggle.hit, #m.m .m-g8-picks .m-toggle[aria-pressed="true"].hit { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--panel) !important; transition: none; }
+#m.m .m-g8-prnd { height: 16px; margin: 0; border: 1px solid var(--trace); border-top: 0; border-radius: 0 0 3px 3px; background: none; color: var(--muted); opacity: 1;
+  font-size: 8px !important; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+#m.m .m-g8-prnd:hover { color: var(--ink); border-color: var(--ink); }
+#m.m .m-g8-prnd:active { background: var(--ink); color: var(--panel); }
+
+/* the sound's card: its name and RANDOM / FACTORY, its dials beside its sends, pan and level, its parts, then what
+   its hits are */
+#m.m .m-g8-side .m-808-v { --knob: 68px; grid-template-columns: minmax(0, 1fr) 150px; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 0; padding: 14px 16px 12px; border: 1px solid var(--muted); border-radius: 4px; }
+#m.m .m-g8-side .m-808-v > .m-808-head { grid-area: 1 / 1 / 2 / -1; align-items: baseline; gap: 10px; padding-bottom: 12px; border-bottom: var(--rule); }
+#m.m .m-808-vname { min-height: 0; padding: 0 !important; font-size: var(--fs-m) !important; font-weight: 700; letter-spacing: .04em; color: var(--ink); border-radius: 2px; transition: none; }
+#m.m .m-g8-side .m-808-vname { font-size: 28px !important; line-height: 1; letter-spacing: .02em; }
+#m.m .m-808-vname:hover { color: var(--spot-hot); }
+#m.m .m-808-vname:active { background: none !important; color: var(--spot-hot); }
+#m.m .m-808-vname.hit { background: none !important; color: var(--spot-hot); transition: none; }
+.m-808-vfull { display: none; }
+#m.m .m-g8-side .m-808-vfull { display: block; font-size: var(--fs-m); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+#m.m .m-808-acts { gap: 6px; align-self: center; }
+#m.m .m-808-acts button { min-height: 26px; padding: 0 12px; background: none !important; border-color: var(--ink) !important; font-size: 10px; font-weight: 600; letter-spacing: .1em; }
+#m.m .m-g8-side .m-808-v > .m-808-set { grid-area: 2 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; gap: 16px 0; align-content: start; padding: 16px 0 18px; }
+#m.m .m-g8-side .m-808-v > .m-g8-strip { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr) 46px; grid-template-rows: auto auto; gap: 16px 4px; align-content: start; margin: 16px 0 18px; padding: 0 0 0 10px; border-left: var(--rule); }
+#m.m .m-g8-side .m-g8-strip .m-knob { grid-column: 1; }
+#m.m .m-g8-side .m-g8-strip .m-vf:not(.m-knob) { grid-column: 2; grid-row: 1 / -1; align-self: stretch; }
+#m.m .m-g8-side .m-g8-strip .m-vf:not(.m-knob) .m-vtrack { flex: 1; height: auto; min-height: 120px; }
+#m.m .m-g8-side .m-808-v > .m-808-parts { grid-area: 3 / 1 / 4 / -1; gap: 10px; padding: 14px 0 16px; border-top: var(--rule); }
+#m.m .m-808-pset { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 0; }
+#m.m .m-g8-side .m-808-v > .m-808-foot { grid-area: 5 / 1 / 6 / -1; }
+.m-808-foot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#m.m .m-808-foot { padding-top: 11px; border-top: var(--rule); }
+#m.m .m-808-status { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: 1; text-align: left; overflow: visible; }
+#m.m .m-808-status::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--line); }
+#m.m .m-808-status.own::before { background: var(--spot-hot); }
+#m.m .m-808-status.busy::before { background: var(--spot-hot); animation: g8rec .6s steps(2) infinite; }
+#m.m .m-808-revert { min-height: 0; padding: 0 0 1px; border: 0 !important; border-bottom: 1px solid var(--ink) !important; border-radius: 0; background: none !important; color: var(--ink) !important;
+  font-size: var(--fs-s) !important; font-weight: 700; letter-spacing: .08em; text-decoration: none; }
+#m.m .m-808-revert:hover { color: var(--spot-hot) !important; border-bottom-color: var(--spot-hot) !important; }
+@media (min-width: 1000px) {
+  #m.m .m-g8-card { grid-template-columns: minmax(0, 1fr) 480px; grid-template-rows: 30px minmax(0, 1fr) 32px; }
+  #m.m .m-g8-side { grid-template-rows: auto minmax(0, 1fr); }
+  #m.m .m-g8-side .m-808-v { overflow: hidden auto; }
+}
+
+/* ---- the presets pop-up over the grid page ---- */
+#m.m .m-prepop { background: var(--shade); z-index: 40; }
+#m.m .m-prepop-box { width: min(460px, 92%); height: min(716px, 100%); padding: 16px; background: var(--panel); color: var(--ink); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-prepop-head { padding-bottom: 12px; }
+#m.m .m-prepop-head b { font-size: 12px !important; letter-spacing: .18em !important; }
+#m.m .m-prepop-head .m-toggle, #m.m .m-rs-card .m-chead .m-toggle { min-width: 0; min-height: 28px; padding: 0 12px; background: none !important; border-color: var(--ink) !important; font-size: 10px !important; letter-spacing: .1em; }
+#m.m .m-presets-card { gap: 8px; padding: 0; }
+#m.m .m-psaves { grid-template-columns: minmax(0, 1.25fr) auto auto; gap: 6px; }
+#m.m .m-psaves .m-btn { min-height: 38px; padding: 0 14px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-psaves .m-pname { min-height: 38px; }
+#m.m .m-presets-card .m-chk { min-height: 24px; }
+#m.m .m-plist { margin: 4px 0 0; padding: 4px 6px 0 0; gap: 3px; border-top: var(--rule); }
+#m.m .m-plist li { gap: 2px; }
+#m.m .m-pgroup { padding: 8px 0 4px; font-size: var(--fs-xs) !important; }
+#m.m .m-pgroup small { margin-left: 1.2em; font-size: inherit; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
+#m.m .m-presets-card .m-note:empty { margin-top: -8px; }
+#m.m .m-presets-card .m-note:not(:empty) { margin: 0; color: var(--spot); letter-spacing: .08em; text-transform: uppercase; }
+#m.m .m-plist li.pending .m-pload, #m.m .m-rand .m-btn.pending { border-color: var(--spot) !important; color: var(--spot) !important; }
+#m.m .m-pload { min-height: 36px; padding: 0 12px; border-color: var(--trace) !important; letter-spacing: .06em; }
+#m.m .m-pload:hover { border-color: var(--ink) !important; }
+#m.m .m-pload b { font-size: 12px; font-weight: 600; }
+#m.m .m-pload small { font-size: var(--fs-xs); font-weight: 500; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+#m.m .m-plist li.cur .m-pload small { color: inherit; opacity: .8; }
+#m.m .m-plist li.cur .m-pload b { font-weight: 700; }
+/* (the star is drawn: an outline, filled once it's a favourite) */
+#m.m .m-pfav { --star: 17px; display: grid; place-items: center; min-width: 36px; min-height: 36px; padding: 0; font-size: 0 !important; line-height: 0; color: var(--muted); opacity: 1; background: none !important; border: 0 !important; }
+#m.m .m-pfav::before { content: ""; width: var(--star); height: var(--star); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+#m.m .m-pfav[aria-pressed="true"] { color: var(--spot-hot); }
+#m.m .m-pfav[aria-pressed="true"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#m.m .m-pfav:hover { color: var(--ink); }
+#m.m .m-pfav[aria-pressed="true"]:hover { color: var(--spot); }
+/* (a saved one's delete sits before its star, so the stars keep one column) */
+#m.m .m-pdel { --x: 11px; order: 1; display: grid; place-items: center; min-width: 28px; min-height: 36px; padding: 0; font-size: 0 !important; line-height: 0; color: var(--muted) !important; background: none !important; border: 0 !important; }
+#m.m button.m-pdel::before { content: ""; width: var(--x); height: var(--x);
+  background: linear-gradient(45deg, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)),
+    linear-gradient(-45deg, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)); }
+#m.m .m-pfav { order: 2; }
+#m.m span.m-pdel { display: none; }
+#m.m button.m-pdel:hover { color: var(--red) !important; }
+#m.m .m-pio { gap: 6px; }
+#m.m .m-pio .m-btn { min-height: 34px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-foot { padding: 2px 0 0; font-size: var(--fs-xs); line-height: 1.6; letter-spacing: .04em; color: var(--muted); text-transform: none; }
+#m.m .m-foot a { color: var(--ink); font-weight: 600; }
+#m.m.dropping::before { inset: 14px; border: 2px dashed var(--spot); border-radius: 6px; background: var(--shade); color: var(--spot); font-size: var(--fs-l); font-weight: 700; letter-spacing: .16em; }
+
+/* ---- fx · master: each stage of the chain a card, its number in a square like a part's designator ---- */
+#m.m [data-m-panel="fx"] { row-gap: 10px; padding-top: 2px !important; }
+#m.m .m-fx-grp { margin: 6px 0 0; gap: 10px; align-items: center; font-size: var(--fs-s); }
+#m.m .m-fx-grp i { width: 20px; height: 20px; line-height: 18px; border: 1px solid var(--ink); border-radius: 2px; font-size: var(--fs-s); font-weight: 700; }
+#m.m .m-fx-grp b { font-weight: 700; letter-spacing: .16em; color: var(--ink); }
+#m.m .m-fx-grp span { color: var(--muted); font-size: var(--fs-s); letter-spacing: .03em; }
+#m.m [data-m-panel="fx"] > .m-card { padding: 16px 18px 18px; border: 1px solid var(--muted); border-radius: 4px; row-gap: 16px; }
+#m.m [data-m-panel="fx"] .m-fx-row:not(.m-fx-slot) { padding: 0; border: 0; row-gap: 16px; }
+#m.m [data-m-panel="fx"] .m-chead, #m.m [data-m-panel="fx"] .m-fxhead { gap: 16px; min-height: 30px; }
+#m.m .m-irpick { gap: 6px; }
+#m.m .m-irpick select { min-height: 30px; flex: 0 1 17em; }
+#m.m .m-irbtn { min-height: 30px; padding: 0 12px; font-size: 10px; letter-spacing: .1em; background: none !important; border-color: var(--ink) !important; }
+@media (min-width: 1000px) {
+  #m.m #m-duck { grid-template-columns: repeat(6, 92px) !important; justify-content: start; column-gap: 0 !important; }
+  #m.m #m-fx-ring { grid-template-columns: repeat(7, 92px) !important; column-gap: 0 !important; }
+  .win #m.m [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child > * { width: auto; }
+  #m.m [data-m-panel="fx"] .m-fxhead { justify-content: flex-start; }
+  #m.m [data-m-panel="fx"] .m-fxhead b { min-width: 92px; }
+  #m.m [data-m-panel="fx"] .m-irpick { flex: none; justify-content: flex-start; }
+  #m.m .m-duck-card .m-chead { justify-content: flex-start; }
+  #m.m .m-duck-card .m-gr { flex: none; }
+}
+
+/* ---- mix: a strip a sound: its name (lit as it hits), its reverb send and pan, then its level fader and meter ---- */
+#m.m .m-808-mixer { gap: 4px; padding: 0; }
+#m.m .m-808-strip { grid-template-rows: auto auto auto minmax(140px, 1fr); gap: 10px; justify-items: center; padding: 14px 2px 12px; border: 1px solid var(--trace); border-radius: 4px; --knob: 52px; }
+#m.m .m-808-strip .m-808-vname { font-size: 15px !important; }
+#m.m .m-808-strip .m-vf { width: 100%; }
+#m.m .m-808-strip .m-vf:not(.m-knob) { min-height: 0; align-self: stretch; }
+#m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack { flex: 1; height: auto; min-height: 100px; }
+#m.m .m-808-strip .m-vf.m-knob .m-vtrack { margin: 6px 0 4px; }
+#m.m .m-808-strip .m-g8-meter { --n: 28; }
+
+/* ---- the sheets that open over the screen (help, settings, user settings, the randomisers' settings, loop length,
+   the slot chooser): a board of their own, a silkscreen edge, the screen behind in shade ---- */
+#m.m .m-rs-card, #m.m .m-seq-card { padding: 16px; gap: 12px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 100vmax var(--shade), 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-rs-card .m-chead b { font-size: 12px !important; letter-spacing: .18em !important; }
+#m.m .m-rs-tabs { gap: 4px; }
+#m.m .m-rs-tabs .m-btn, #m.m .m-ch-list .m-btn, #m.m .m-looplens .m-btn { min-height: 32px; font-size: var(--fs-s) !important; letter-spacing: .08em; }
+#m.m .m-rs-rows, #m.m .m-ch-list, #m.m .m-help-text { border-top: var(--rule); }
+#m.m .m-rs-rows { gap: 8px; padding: 12px 6px 4px 0; }
+#m.m .m-rs-rows .m-seq-lenrow { grid-column: auto; grid-template-columns: 9.5em minmax(0, 1fr) 3.6em; font-size: var(--fs-s); }
+#m.m .m-rs-btns { gap: 6px; }
+#m.m .m-rs-btns .m-btn, #m.m .m-setpane > .m-btn, #m.m .m-midipane > .m-btn, #m.m .m-rush-btns .m-btn, #m.m .m-ccp .m-btn { min-height: 38px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-setpane { gap: 6px; overflow-y: auto; padding-right: 6px; }
+#m.m .m-setpane .m-note { margin: 0 0 8px; font-size: var(--fs-s); line-height: 1.45; }
+#m.m .m-cccell { min-height: 48px; }
+#m.m .m-cccell small { font-size: var(--fs-xs); color: var(--muted); opacity: 1; }
+#m.m .m-help-text { padding: 12px 8px 4px 0; font-size: 12px; font-weight: 400; line-height: 1.55; letter-spacing: 0; color: var(--ink); }
+#m.m .m-help-text h3 { margin: 2px 0 10px; font-size: var(--fs-s); font-weight: 700; letter-spacing: .16em; color: var(--spot); }
+#m.m .m-help-text p, #m.m .m-help-text li { margin: 0 0 10px; }
+#m.m .m-help-text b { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; background: var(--pit); color: var(--ink); font-size: .88em; font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+#m.m .m-rushg .rg-lane, #m.m .m-rushg .rg-curve, #m.m .m-rushg .rg-now { stroke: var(--ink); }
+#m.m .m-rushg text { fill: var(--muted); }
+#m.m .m-rushg .rg-pt { fill: var(--pit); stroke: var(--spot); }
+#m.m .m-rushg .rg-pt.on { fill: var(--spot); }
+
+/* random sounds: the wait while the sixteen sounds' new hits are made. A small board over the screen in shade; its
+   progress is a row of thirty LEDs lit from the left (tr808.js t8RandomAll writes --m, how many), then how far it
+   is beside the key that hides it */
+#m.m .m-rndwait { background: var(--shade); }
+#m.m .m-rndwait-box { --p: 12px; width: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 16px; padding: 16px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-rndwait-box b { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--spot); }
+#m.m .m-rndwait-bar { --n: 30; --leds: 0 calc(var(--p) - 2px), transparent calc(var(--p) - 2px) var(--p); grid-column: 1 / -1; width: calc(var(--n) * var(--p) - 2px); height: calc(var(--p) - 4px); border: 0; border-radius: 0; background: repeating-linear-gradient(to right, var(--trace-2) var(--leds)); }
+#m.m .m-rndwait-bar i { --m: 0; width: max(0px, calc(var(--m) * var(--p) - 2px)) !important; background: repeating-linear-gradient(to right, var(--spot-hot) var(--leds)); transition: none; }
+#m.m .m-rndwait-txt { font-size: var(--fs-s); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-rndwait-stop { min-width: 72px; }
+
+/* ---- the small menus (options under the logo, a right click on a dial or a pattern key) ---- */
+#m.m .m-menu { gap: 2px; min-width: 200px; padding: 6px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+#m.m .m-menu .m-btn { min-height: 30px; padding: 0 10px; background: none !important; border-color: transparent !important; font-size: var(--fs-s) !important; font-weight: 500; letter-spacing: .08em; text-align: left; }
+#m.m .m-menu .m-btn:hover, #m.m .m-menu .m-btn:focus-visible { background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; outline: 0; }
+#m.m .m-menu-tempo { grid-template-columns: auto minmax(120px, 1fr) 5.2em; gap: 10px; margin-bottom: 4px; padding: 8px 10px 10px; border-bottom: var(--rule); font-size: var(--fs-s); font-weight: 600; letter-spacing: .1em; color: var(--muted); }
+#m.m .m-menu-tempo output { color: var(--ink); text-transform: uppercase; letter-spacing: .06em; }
+/* (its slider: a slot with a gold cap, like a slide pot on its side) */
+#m.m .m-menu-tempo input { height: 22px; accent-color: var(--spot); }
+#m.m .m-menu-tempo input::-webkit-slider-runnable-track { height: 6px; border: 1px solid var(--muted); border-radius: 3px; background: var(--pit); }
+#m.m .m-menu-tempo input::-webkit-slider-thumb { width: 12px; height: 22px; margin-top: -9px; border-radius: 2px; background: linear-gradient(90deg, var(--pit), var(--pit)) center / 2px 100% no-repeat, var(--spot); }
+#m.m .m-menu-tempo input::-moz-range-track { height: 4px; border: 1px solid var(--muted); border-radius: 3px; background: var(--pit); }
+#m.m .m-menu-tempo input::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 2px; background: linear-gradient(90deg, var(--pit), var(--pit)) center / 2px 100% no-repeat, var(--spot); }
+
+/* ---- the corner that resizes the laptop's window ---- */
+.win #m-grip { background: var(--line); opacity: .7; border-bottom-right-radius: 6px; }
+.win #m-grip:hover { opacity: 1; background: var(--ink); }
+
+/* ---- phones and tablets (html.fit): one page, the lanes on the left and the presets on the right, no tabs ---- */
+.fit #m.m { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: 44px minmax(0, 1fr); padding: 12px 16px 14px; }
+.fit #m.m > .m-top { grid-area: 1 / 1; }
+.fit #m.m > .m-card.m-trans { grid-area: 1 / 2; }
+.fit #m.m .m-panel[data-m-panel="grid"] { grid-area: 2 / 1; margin: 0; border: 0 !important; border-radius: 0; }
+.fit #m.m .m-panel[data-m-panel="presets"] { grid-area: 2 / 2; margin: 0 0 0 4px; padding: 12px 14px !important; border: 1px solid var(--muted) !important; border-radius: 4px; }
+.fit #m.m .m-g8-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 36px; }
+.fit #m.m .m-g8-presets .m-toggle { min-height: 34px; font-size: 13px !important; }
+.fit #m.m .m-g8-lab { font-size: 13px !important; }
+.fit #m.m .m-g8-foot { flex-wrap: nowrap; font-size: 11.5px; }
+.fit #m.m .m-g8-foot .m-toggle { min-width: 36px; min-height: 36px; height: 36px; font-size: 11.5px !important; }
+.fit #m.m .m-psaves { grid-template-columns: 1fr 1fr; }
+.fit #m.m .m-psaves .m-pname { grid-column: 1 / -1; min-height: 44px; font-size: 13px; }
+.fit #m.m .m-psaves .m-btn { min-height: 46px; font-size: 13px !important; }
+.fit #m.m .m-psearch { min-height: 42px; font-size: 13px; }
+.fit #m.m .m-presets-card .m-chk { min-height: 34px; font-size: 12.5px; }
+.fit #m.m .m-chk i { width: 22px; height: 22px; }
+.fit #m.m .m-chk input:checked + i { background-size: 20px 20px; }
+.fit #m.m .m-plist { gap: 5px; }
+.fit #m.m .m-pload { min-height: 46px; padding: 0 14px; }
+.fit #m.m .m-pload b { font-size: 15px; }
+.fit #m.m .m-pload small { font-size: 11px; }
+.fit #m.m .m-pfav { --star: 21px; min-width: 46px; min-height: 46px; }
+.fit #m.m .m-pdel { --x: 15px; min-width: 40px; min-height: 46px; }
+.fit #m.m .m-pgroup { font-size: 11px !important; }
+.fit #m.m .m-rndbtn, .fit #m.m .m-undobtn { min-height: 34px; height: 34px; font-size: 11.5px !important; }
+.fit #m.m .m-menu .m-btn { min-height: 40px; font-size: 12.5px !important; }
+.fit #m.m .m-rndwait-box { --p: 16px; gap: 18px 20px; padding: 22px; }
+.fit #m.m .m-rndwait-box b { font-size: 15px; }
+.fit #m.m .m-rndwait-txt { font-size: 13px; }
+.fit #m.m .m-rndwait-stop { min-width: 96px; min-height: 46px; font-size: 13px !important; }
+/* held upright: the note to turn it sideways, on the board */
+.fit .m-turn { background: #06140f; }
+.fit .m-turn > div { border: 3px solid #e8eee6; border-radius: 16px; background: var(--board, #0e3b2e); color: #e8eee6; font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; }
+.fit .m-turn b { font-size: 92px; font-weight: 700; letter-spacing: .06em; }
+.fit .m-turn b::before { color: #d8b15a; }
+.fit .m-turn span { font-size: 48px; opacity: 1; color: #a9c0b2; letter-spacing: .04em; }
+.fit .m-turn button { font-size: 52px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0e3b2e; background: #d8b15a; border: 0; border-radius: 8px; padding: 18px 48px; }
+
+/* ---- a window under 1000 px wide (the narrow layout: pages along the bottom): smaller pads, a smaller dial ---- */
+@media (max-width: 999.98px) {
+  .m { --knob: 52px; --pad-0: 7px; --pad: 13px; --pad-acc: 15px; }
+  #m.m { padding: 10px 10px 12px; }
+  #m.m > .m-top { padding: 0 2px 8px; border-bottom: var(--rule); align-items: center; }
+  #m.m > .m-card.m-trans { border-bottom: var(--rule); align-items: center; }
+  #m.m > .m-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; border-top: var(--rule); }
+  #m.m > .m-tabs button { min-height: 44px; }
+  #m.m .m-gr { --n: 16; }
+  /* the x/y pads: a well with a gold pad to drag, their pickers fields like the rest */
+  #m.m .m-xy { border-color: var(--line); border-radius: 3px; background-color: var(--pit); box-shadow: none; }
+  #m.m .m-xy i { border-radius: 3px; background: var(--spot); box-shadow: 0 0 0 3px var(--pit), 0 0 0 4px var(--spot); }
+  #m.m .m-xy.held i { background: var(--spot-hot); }
+  #m.m .m-xyrow { font-size: var(--fs-s); font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+  #m.m .m-xyrow select { border-color: var(--line); background: var(--pit); font-weight: 500; letter-spacing: .08em; box-shadow: none; }
+  #m.m .m-xyrow select option { color: #111; background: #fff; }
+  #m.m .m-g8-grid { grid-template-columns: 26px 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 0 0; grid-template-rows: 12px repeat(16, 20px); }
+  #m.m .m-g8-lab.right { display: none; }
+  #m.m .m-g8-led { width: 8px; height: 4px; }
+  #m.m .m-g8-side .m-808-v { --knob: 56px; grid-template-columns: minmax(0, 1fr) 130px; padding: 12px; }
+  #m.m .m-808-pset { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  #m.m .m-rand-card .m-rand .m-btn { font-size: var(--fs-xs) !important; letter-spacing: .02em; }
+}
 </style>
 
 <main class="m" id="m">
   <header class="m-top">
-    <b class="m-title" id="m-title"><img class="m-logo" src="data:image/png;base64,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" alt="808 SC"><span class="m-title-long">808 SC</span><span class="m-title-short" aria-hidden="true"></span><small class="m-ver"><i class="m-ver-v">v</i><!--v-->0.37.0<!--/v--></small><small class="m-loading" id="m-loading" hidden>caching sounds…</small></b>
+    <b class="m-title" id="m-title"><img class="m-logo" src="data:image/png;base64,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" alt="808 SC"><span class="m-title-long">808 SC</span><span class="m-title-short" aria-hidden="true"></span><small class="m-ver"><i class="m-ver-v">rev</i><span><!--v-->0.38.0<!--/v--></span></small><small class="m-loading" id="m-loading" hidden>caching sounds…</small></b>
     <button class="m-toggle m-setbtn m-optsbtn" id="m-opts" type="button" aria-label="Options">options</button>
     <button class="m-toggle m-rndbtn" id="m-rnd-open" type="button" aria-haspopup="true" aria-expanded="false" title="The randomisers: everything, pattern, random fx, alter fx">rnd</button><button class="m-toggle m-undobtn" data-m-undo type="button" disabled title="Undo the last randomise (u)">undo</button>
     <button class="m-toggle m-setbtn m-userbtn" id="m-user-open" type="button" aria-label="User settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button>
@@ -2209,7 +2717,7 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
     <b class="m-pagename" id="m-pagename" aria-live="polite">perform</b>
   </header>
   <section class="m-card m-trans">
-    <div class="m-allmodels" id="m-allmodels"><output class="m-cpu" id="m-cpu" title="CPU: how much of the real-time budget the sound takes (100% = one core, dropouts)">cpu –</output></div>
+    <div class="m-allmodels" id="m-allmodels"><output class="m-cpu" id="m-cpu" title="CPU: how much of the real-time budget the sound takes (100% = one core, dropouts)"><i>cpu</i><b>–</b></output></div>
     <button class="m-play" id="m-play" type="button" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/><rect class="i-stop" x="5.5" y="5.5" width="13" height="13" rx="2"/></svg><span>play</span></button>
     <button class="m-rec" id="m-rec" type="button" aria-pressed="false" aria-label="Record"><i></i><span id="m-rec-t">rec</span></button>
     <button class="m-rec m-loop" id="m-loop" type="button" aria-pressed="false" aria-label="Record a loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h9a4 4 0 0 1 0 8h-1"/><path d="M17 17H8a4 4 0 0 1 0-8h1"/><path d="M14 4l3 3-3 3"/><path d="M10 20l-3-3 3-3"/></svg><span id="m-loop-t">loop</span></button>
@@ -2286,7 +2794,7 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
         <button class="m-btn" id="m-pexport" type="button" title="Saves your presets, the built-in ones you saved over and every starred one, to a file">export presets</button>
         <button class="m-btn m-install" id="m-install" type="button" hidden>install app</button>
       </div>
-      <footer class="m-foot">TR-808 circuit drum machine<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v<!--v-->0.37.0<!--/v-->, 16 Dec, 06:58</footer>
+      <footer class="m-foot">TR-808 circuit drum machine<br><a href="help.html">Help</a> · <a href="https://github.com/johnnyhawk02/808-SC">Source</a> · v<!--v-->0.38.0<!--/v-->, 16 Dec, 07:22</footer>
     </section>
   </div>
   </div>
@@ -2296,10 +2804,10 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
       <div class="m-chead"><b id="m-set-title">settings</b><button class="m-toggle" id="m-set-close" type="button">done</button></div>
       <div class="m-rs-tabs m-set-tabs" id="m-set-tabs" role="tablist"><button class="m-btn" type="button" role="tab" data-set="faders" aria-selected="true">copy</button><button hidden class="m-btn" type="button" role="tab" data-set="rush" aria-selected="false">rush</button></div>
       <div class="m-setpane" data-set-pane="faders">
-        <button class="m-btn" id="m-set-panel" type="button">background colour</button><button class="m-btn" id="m-set-panel-pink" type="button">background back to default</button>
-        <button class="m-btn" id="m-set-spot" type="button">spot colour</button><button class="m-btn" id="m-set-spot-ink" type="button">spot back to default</button>
+        <button class="m-btn" id="m-set-panel" type="button">board colour</button><button class="m-btn" id="m-set-panel-pink" type="button">board back to green</button>
+        <button class="m-btn" id="m-set-spot" type="button">pad colour</button><button class="m-btn" id="m-set-spot-ink" type="button">pads back to gold</button>
         <button class="m-btn" id="m-set-hits" type="button">cached hits per sound: 1</button>
-        <p class="m-note">Any colour for the panel, and a spot colour for what is on or lit, kept in this browser; the ink and the logo follow the panel.</p>
+        <p class="m-note">Any colour for the board, and a pad colour for what is on or lit, kept in this browser; the lettering, the lines and the logo follow the board.</p>
         <button class="m-btn" id="m-set-slots" type="button">copy perf faders</button>
         <p class="m-note">Copies what the twelve PERF knobs do, to paste to Claude as the new defaults.</p>
         <button class="m-btn" id="m-set-presets" type="button">copy presets</button>
@@ -10558,9 +11066,10 @@ const mDraws = [], mFaders = [];
 // (a number box, num: true, is the same control drawn as its readout in a box, dragged like a knob; a knob, knob: true,
 // is the same control drawn as a segmented ring; it drags up and down over a fixed distance, as
 // the ring is too small to be the range. Any of them also turns with the mouse wheel or a two-finger trackpad scroll)
-function mFader(box, label, { min, max, step = 1, get, set, show, dflt, travel = 1, knob = !arguments[2].num, num = false }) {
+function mFader(box, label, { min, max, step = 1, get, set, show, dflt, travel = 1, knob = !arguments[2].num, num = false, bi = false }) {
   const el = document.createElement('div');
-  el.className = knob ? 'm-vf m-knob' : num ? 'm-vf m-num' : 'm-vf';
+  // (bi: a knob whose middle is its rest, like pan: its ring lights from the middle out to the value)
+  el.className = (knob ? 'm-vf m-knob' : num ? 'm-vf m-num' : 'm-vf') + (bi ? ' m-bi' : '');
   el.innerHTML = '<output></output><div class="m-vtrack" role="slider" tabindex="0"><i></i><b></b></div><span class="m-flab"></span>';
   el.querySelector('.m-flab').textContent = label;
   const tr = el.querySelector('.m-vtrack'), out = el.querySelector('output');
@@ -10677,7 +11186,8 @@ const mDkSet = duckVu.set;
 duckVu.set = (db) => {
   mDkSet(db);
   const d = Math.max(0, Math.min(20, db || 0));
-  $('m-dk').style.width = (Math.log1p(d) / Math.log1p(20) * 100).toFixed(1) + '%'; $('m-dk-out').textContent = `${d.toFixed(1)} dB`;
+  // (the meter: how many of thirty LEDs are lit, app/board.css .m-gr)
+  $('m-dk').style.setProperty('--m', Math.ceil(Math.log1p(d) / Math.log1p(20) * 30 - 1e-6)); $('m-dk-out').textContent = `${d.toFixed(1)} dB`;
 };
 
 // ---- randomisers ----
@@ -10793,7 +11303,12 @@ function mDrawPresets() {
   mOverDraw();
   const list = $('m-plist'), cur = mPending ? mPlayingPreset : kitList[Number($('kit').value)];
   list.innerHTML = '';
-  const group = (t) => { const li = document.createElement('li'); li.className = 'm-pgroup'; li.textContent = t; list.append(li); };
+  // (a group's heading, and beside it a note where the group has nothing to list)
+  const group = (t, note = '') => {
+    const li = document.createElement('li'); li.className = 'm-pgroup'; li.textContent = t;
+    if (note) { const s = document.createElement('small'); s.textContent = note; li.append(s); }
+    list.append(li);
+  };
   const row = (k) => {
     const li = document.createElement('li'); li.classList.toggle('cur', k === cur); li.classList.toggle('pending', k === mPending);
     li.innerHTML = '<button class="m-pload" type="button"><b></b><small></small></button>';
@@ -10838,7 +11353,7 @@ function mDrawPresets() {
   const mine = kitList.filter((k) => k.saved && !mFavs.has(k.name));
   // (an empty group is one line, its heading and why, so it doesn't push the list down)
   if (mine.length) { group('mine'); mine.slice().reverse().forEach(row); }
-  else group(favs.some((k) => k.saved) ? 'mine: all starred' : 'mine: none yet, save makes one');
+  else group('mine', favs.some((k) => k.saved) ? 'all starred' : 'none yet, save makes one');
   group('built in');
   kitList.filter((k) => k.builtin && !mFavs.has(k.name)).forEach(row);
 }
@@ -11958,15 +12473,16 @@ const HELP = [
   ['start', 'getting started', `<p>808 SC is a drum machine playing the sixteen TR-808 sounds, each one as a circuit simulation, played from hits it renders in advance. Three steps to a beat:</p>
 <ol><li>Press <b>play</b> (or space).</li><li>Press <b>everything</b> until you like what you hear: each press is a new beat, effects and mix.</li>
 <li>Paint steps on the <b>grid</b>, turn a sound's knobs, or press <b>pattern</b>, <b>random fx</b> or <b>alter fx</b> to change one part. <b>undo</b> takes back the last one.</li></ol>
-<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the CPU readout, then <b>play</b> and <b>rec</b>. Under it, one page at a time: <b>grid</b>, <b>fx · master</b>, <b>mix</b> and <b>prst</b>. The generator has no page of its own: it opens over the grid while it plays.</p>
-<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>prst</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
+<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the page tabs (<b>grid</b>, <b>fx · master</b> and <b>mix</b>), the CPU readout, then <b>play</b> and <b>rec</b>. Under it, the page picked. The presets open from the <b>preset</b> button under the grid.</p>
+<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>preset</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
 <p>(In a window under 1000 px wide it becomes the narrow layout: pages along the bottom, with the perform knobs on their own page.)</p>`],
   ['sounds', 'the sound', `<p>Every sound is the circuit:</p>
 <ul><li>the 808's schematic simulated part by part, sample by sample. Live it's heavy (a busy pattern can need most of a CPU core), so it plays hits it rendered in advance, at almost no CPU. Level, snap and accent stay live; while you turn the other knobs the sound plays on the circuit so you hear them, and when you move on to another sound or page it renders fresh hits at those settings by itself, then goes back to its hits. It records one hit (plus an accented one) by default; <b>cached hits per sound</b> in the options menu (or settings) records 4, 8 or 16 for more variety, and re-records the sounds you've edited. A reload part-way through an edit still caches that sound.</li>
 </ul>
-<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns dark at 80%.</p>`],
+<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns red at 80%.</p>`],
   ['grid', 'grid: patterns and sounds', `<p>Eight patterns (the <b>1</b> to <b>8</b> buttons, or keys 1 to 8), each a lane for each of the sixteen sounds, sixteen steps a bar and up to four bars.</p>
 <ul><li>Press a step and drag across others to paint: starting on an empty step puts notes on, on a full one takes them off. With cmd (ctrl) held it puts accents on or takes them off.</li>
+<li>A lane is a trace with a pad for each step: an empty ring is off, a gold ring is a note and a solid gold pad an accent; the square pads are each beat's first step. The LED over the lanes and the outline show the step playing.</li>
 <li>The bar buttons under the grid show each bar; <b>−</b> takes the last bar off and <b>+</b> adds a copy of the one shown. <b>◀</b> and <b>▶</b> move the whole pattern a step earlier or later.</li>
 <li><b>generator</b> opens the generator over the grid and plays its pattern instead (it covers the steps; <b>insert into pattern</b> writes what it plays into the pattern picked); your first edit makes it a pattern of your own.</li>
 <li>Right-click a pattern's number to record into it: from the next bar what you hear is written into it until you press it again.</li>
@@ -11990,10 +12506,10 @@ const HELP = [
 <li><b>1</b> to <b>8</b> pick the grid's pattern; <b>cmd</b> (or <b>ctrl</b>) + <b>c</b> copies the pattern, <b>cmd</b> + <b>v</b> pastes it over the one picked.</li>
 <li><b>o</b> presets, <b>/</b> search presets, <b>?</b> help. <b>esc</b> closes whatever is open.</li>
 <li>Click a knob or fader, then the arrow keys step it. Scroll on one with the mouse wheel or trackpad to turn it.</li>
-<li>Right-click a knob or fader for its step sequencer and reset. Double-click one to reset it.</li></ul>`],
+<li>Right-click a knob or fader to reset it (in the narrow layout, for its step sequencer too). Double-click one to reset it.</li></ul>`],
   ['more', 'more', `<ul><li>On a laptop the app is a window of fixed 16:10 shape: drag the small triangle in its bottom right corner to make it smaller or larger, and double click the triangle to fill the browser window again.</li>
 <li>The options menu (click the logo) holds randomise on next bar, assign knobs, the bass drum at the top of the grid, reset sound, and:</li>
-<li><b>background colour</b>: any colour for the panel, kept in this browser; the ink and the logo follow it (<b>background back to default</b> undoes it). <b>spot colour</b>: one colour for what is on or lit (pressed buttons, the page tab, play, the model keys; the grid's notes stay in the ink); red by default; <b>spot back to default</b> undoes a change.</li>
+<li><b>board colour</b>: any colour for the circuit board, kept in this browser; the lettering, the lines and the logo follow it (<b>board back to green</b> undoes it). <b>pad colour</b>: one colour for what is on or lit (the grid's notes, pressed keys, the page tab, play, the knobs); gold by default; <b>pads back to gold</b> undoes a change.</li>
 <li><b>settings</b>: copy the knob assignments or your presets, export or clear presets.</li><li><b>tempo</b>: the slider at the top of the options menu (double-click it for 118).</li>
 <li><b>user settings</b>: <b>midi</b>, which CC moves each knob; <b>seq</b>, whether step sequencers follow the groove.</li>
 <li>Install it as an app from your browser's menu; it works offline.</li>
@@ -12011,9 +12527,9 @@ function mHelpDraw() {
 }
 $('m-help-open').addEventListener('click', () => { mHelpTab = 0; mHelpDraw(); $('m-help').hidden = false; });
 mCloser('m-help');
-// ---- the mouse (laptop): right-click a fader or knob for a small menu (its step sequencer, back to its default, and on
-// the perf page what it does), and double-click one to put it back to its default. The phone's long hold and double
-// tap on the name still work ----
+// ---- the mouse (laptop): right-click a fader or knob for a small menu (back to its default, on the perf page what it
+// does, and in the narrow layout its step sequencer), and double-click one to put it back to its default. The phone's
+// long hold and double tap on the name still work ----
 const mFdOf = (el) => mFaders.find((f) => f.el === el);
 function mReset(fd) {
   if (fd.dflt === undefined) return;
@@ -12039,10 +12555,11 @@ function mMenu(e, items) {
 $('m').addEventListener('contextmenu', (e) => {
   const el = e.target.closest('.m-vf'), fd = el && mFdOf(el); if (!fd) return;
   e.preventDefault();
-  const items = [[fd.seq && fd.seq.on ? 'edit step sequencer' : 'step sequencer', () => mSeqOpen(fd)]];
+  // (the step sequencer's sheet only shows in the narrow layout, so only there is it offered)
+  const items = mWide.matches ? [] : [[fd.seq && fd.seq.on ? 'edit step sequencer' : 'step sequencer', () => mSeqOpen(fd)]];
   if (fd.dflt !== undefined) items.push(['reset to default', () => mReset(fd)]);
   if (el.dataset.slot) items.push(['assign…', () => mChooser(Number(el.dataset.slot))]);
-  mMenu(e, items);
+  if (items.length) mMenu(e, items);
 });
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#m-menu')) mMenuClose(); }, { capture: true });
 $('m').addEventListener('dblclick', (e) => {
@@ -12061,10 +12578,10 @@ $('m-opts').addEventListener('click', (e) => {
     ['reset sound (plain 808, patterns kept)', () => t8ResetSound()],
     [`cached hits per sound: ${t8Hits} (click for ${T8_HITS_OPTS[(T8_HITS_OPTS.indexOf(t8Hits) + 1) % T8_HITS_OPTS.length]})`,
       () => t8SetHits(T8_HITS_OPTS[(T8_HITS_OPTS.indexOf(t8Hits) + 1) % T8_HITS_OPTS.length])],
-    ['background colour…', () => $('m-panel-pick').click()],
-    ...($('m-panel-pick').value !== T8_PANEL ? [['background back to default', () => t8Panel(T8_PANEL)]] : []),
-    ['spot colour…', () => $('m-spot-pick').click()],
-    ...($('m-spot-pick').value !== T8_SPOT ? [['spot back to default', () => t8Spot(T8_SPOT)]] : []),
+    ['board colour…', () => $('m-panel-pick').click()],
+    ...($('m-panel-pick').value !== T8_PANEL ? [['board back to green', () => t8Panel(T8_PANEL)]] : []),
+    ['pad colour…', () => $('m-spot-pick').click()],
+    ...($('m-spot-pick').value !== T8_SPOT ? [['pads back to gold', () => t8Spot(T8_SPOT)]] : []),
     ['settings', () => $('m-set-open').click()], ['user settings', () => $('m-user-open').click()], ['help', () => $('m-help-open').click()],
     // (install app, while the browser offers it; its button under the presets is the phone's)
     ...(mInstallEv ? [['install app', () => $('m-install').click()]] : [])]);
@@ -12523,13 +13040,13 @@ const t8Cards = Object.fromEntries(T8_ORDER.map((id) => [id, []]));
 function t8Card(id, into) {
   const card = document.createElement('div');
   card.className = 'm-808-v';
-  card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button>`
+  card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button><span class="m-808-vfull">${T8_NAME[id]}</span>`
     + '<span class="m-808-acts"><button class="m-808-rnd" type="button" title="New values for this sound\'s parts and its tone / decay / tuning knobs (level, accent and drive stay)">random</button>'
     + '<button class="m-808-fac" type="button" title="Back to a stock 808: every part at its schematic value, every knob at its default (level stays)">factory</button></span>'
     + '</div>' // (no engine keys: every sound plays the circuit since 0.16.0)
     + '<div class="m-808-set"></div>'
-    + '<span class="m-808-status"></span>'
-    + '<button class="m-808-revert" type="button" hidden title="Forget your hits and go back to the shipped ones (default knobs)">revert</button>';
+    + '<div class="m-808-foot"><span class="m-808-status"></span>'
+    + '<button class="m-808-revert" type="button" hidden title="Forget your hits and go back to the shipped ones (default knobs)">revert</button></div>';
   into.append(card);
   card.querySelector('.m-808-vname').addEventListener('click', () => t8Audition(id));
   card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => t8Engine(id, b.dataset.m, Number(b.dataset.d) || 0)));
@@ -12624,7 +13141,7 @@ async function t8RandomAll() {
       left++; sum += j.total ? j.done / j.total : 0;
     }
     const pc = ids.length ? Math.round(100 * sum / ids.length) : 100;
-    bar.style.width = `${pc}%`;
+    bar.style.width = `${pc}%`; bar.style.setProperty('--m', Math.floor(pc * 30 / 100 + 1e-6)); // (and as LEDs lit out of thirty: app/board.css)
     txt.textContent = left ? `${pc}% · ${ids.length - left} of ${ids.length} sounds ready` : 'done';
     if (!left) break;
     await t8Sleep(100);
@@ -12644,6 +13161,7 @@ function t8Draw() {
     const j = t8Jobs[id], c = t8Custom[id], st = card.querySelector('.m-808-status');
     card.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === t8Eng(id) && (!b.dataset.d || Number(b.dataset.d) === t8.syn[id])));
     card.querySelector('.m-808-revert').hidden = !c || !!j;
+    st.classList.toggle('own', !!c && !j); st.classList.toggle('busy', !!j && !j.error); // (its lamp: lit for your own hits, blinking while they are made)
     st.title = '';
     if (j) st.textContent = j.error ? 'failed' : j.total ? `${Math.round(100 * j.done / j.total)}%` : '…';
     else if (t8Missing.has(id) && !c) st.textContent = 'no hits';
@@ -12664,7 +13182,7 @@ document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.addEventLi
 function t8ShowLoad(v) {
   const el = document.getElementById('m-cpu'); if (!el) return;
   const pc = Math.round(v * 100);
-  el.textContent = `cpu ${pc}%`;
+  el.lastElementChild.textContent = `${pc}%`; // (the readout's label, CPU, is its first child)
   el.classList.toggle('m-cpu-hot', pc >= 80);
 }
 M_PAGE_NAMES.t808 = '808';
@@ -12677,27 +13195,39 @@ if (!T8_PAGE) {
 }
 t8Draw();
 
-// ---- the background (options › background colour; the default a pale pink): any colour for the glass, kept in this browser. The ink follows
-// it: the panel's own hue near black on a light colour, near white on a dark one. The logo prints in multiply on a
-// light colour; on a dark one it is inverted and prints in screen, so it still reads as ink ----
-const T8_PANEL = '#f0dede', T8_PANEL_KEY = '808sc-panel';
+// ---- the board's colour (options › board colour; the default a solder-mask green): any colour for the board, kept in
+// this browser. The silkscreen (the type and outlines) follows it, near white on a dark board and near black on a light
+// one, and the traces, lines and wells are the board's colour pulled toward the silkscreen or the dark. The default sets
+// nothing here, so the stylesheet's own colours show (app/board.css). The logo prints in the silkscreen's colour ----
+const T8_PANEL = '#0e3b2e', T8_PANEL_KEY = '808sc-board', T8_SPOT = '#d8b15a', T8_SPOT_KEY = '808sc-pad';
+const T8_BOARD_VARS = ['--panel', '--pit', '--ink', '--muted', '--line', '--trace', '--trace-2', '--trace-hi', '--ring-hi', '--tint', '--tint-2', '--ghost', '--rule', '--glow', '--shade'];
+const t8Rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const t8Lum = (rgb) => { const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]); };
 function t8Panel(hex, keep = true) {
   const h = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.toLowerCase() : T8_PANEL;
-  const rgb = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const dark = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]) < 0.18;
-  const k = dark ? rgb.map((c) => Math.round(255 - (255 - c) * 0.12)) : rgb.map((c) => Math.round(c * 0.11));
-  const ink = `rgb(${k.join(', ')})`, a = (x) => `rgba(${k.join(', ')}, ${x})`, s = $('m').style;
-  s.setProperty('--panel', h); s.setProperty('--glow', rgb.join(', '));
-  s.setProperty('--ink', ink); s.setProperty('--led', ink); s.setProperty('--muted', a(0.66));
-  s.setProperty('--tint', a(0.07)); s.setProperty('--tint-2', a(0.12)); s.setProperty('--ghost', a(0.12)); s.setProperty('--rule', `1px solid ${a(0.34)}`);
-  $('m').classList.toggle('m-dark', dark);
+  const rgb = t8Rgb(h), dark = t8Lum(rgb) < 0.18, s = $('m').style;
+  if (h === T8_PANEL) for (const v of T8_BOARD_VARS) s.removeProperty(v);
+  else {
+    const silk = dark ? rgb.map((c) => Math.round(255 - (255 - c) * 0.1)) : rgb.map((c) => Math.round(c * 0.11));
+    const mix = (t) => `rgb(${rgb.map((c, i) => Math.round(c + (silk[i] - c) * t)).join(', ')})`, a = (x) => `rgba(${silk.join(', ')}, ${x})`;
+    s.setProperty('--panel', h); s.setProperty('--glow', rgb.join(', '));
+    s.setProperty('--pit', dark ? `rgb(${rgb.map((c) => Math.round(c * 0.78)).join(', ')})` : mix(0.07));
+    s.setProperty('--shade', dark ? `rgba(${rgb.map((c) => Math.round(c * 0.3)).join(', ')}, .72)` : `rgba(${silk.join(', ')}, .5)`);
+    s.setProperty('--ink', mix(1)); s.setProperty('--muted', mix(0.7));
+    s.setProperty('--line', mix(0.45)); s.setProperty('--trace', mix(0.27)); s.setProperty('--trace-2', mix(0.13));
+    s.setProperty('--trace-hi', mix(0.36)); s.setProperty('--ring-hi', mix(0.45));
+    s.setProperty('--tint', a(0.07)); s.setProperty('--tint-2', a(0.12)); s.setProperty('--ghost', a(0.12)); s.setProperty('--rule', `1px solid ${mix(0.27)}`);
+  }
+  $('m').classList.toggle('m-dark', dark); t8SpotHot();
+  // (the page round the board on a phone, and the browser's own bars, in the board's colour too)
+  if (h === T8_PANEL) document.documentElement.style.removeProperty('--board'); else document.documentElement.style.setProperty('--board', h);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', h);
   $('m-panel-pick').value = h;
   if (keep) try { if (h === T8_PANEL) localStorage.removeItem(T8_PANEL_KEY); else localStorage.setItem(T8_PANEL_KEY, h); } catch {}
 }
 {
   const pick = document.createElement('input');
-  pick.type = 'color'; pick.id = 'm-panel-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Background colour'); pick.tabIndex = -1;
+  pick.type = 'color'; pick.id = 'm-panel-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Board colour'); pick.tabIndex = -1;
   $('m-opts').after(pick);
   pick.addEventListener('input', () => t8Panel(pick.value));
   let saved = null; try { saved = localStorage.getItem(T8_PANEL_KEY); } catch {}
@@ -12705,25 +13235,27 @@ function t8Panel(hex, keep = true) {
   $('m-set-panel').addEventListener('click', () => pick.click());
   $('m-set-panel-pink').addEventListener('click', () => t8Panel(T8_PANEL));
 }
-// ---- the spot colour (options › spot colour): one colour for what is on or lit (pressed buttons, the page tab, play,
-// the model switches' thumbs; the grid's notes stay in the ink), a hot red by default, kept in this browser. The text on it
-// is black or white, whichever reads ----
-const T8_SPOT = '#fb2504', T8_SPOT_KEY = '808sc-spot';
+// ---- the pads' colour (options › pad colour): one colour for what is on or lit (the grid's notes, pressed keys, the
+// page tab, play, the knobs' rotors), gold by default, kept in this browser. Its lit shade (the step playing, the
+// knobs' lit ticks, the meters) is the same colour pulled toward white on a dark board and toward black on a light
+// one, so it stands out on either, and what is printed on a pad is dark or white, whichever reads ----
+function t8SpotHot() {
+  const s = $('m').style, dark = $('m').classList.contains('m-dark'), hex = $('m-spot-pick')?.value || T8_SPOT;
+  if (hex === T8_SPOT && dark) { s.removeProperty('--spot-hot'); return; } // (the stylesheet's own lit gold)
+  s.setProperty('--spot-hot', `rgb(${t8Rgb(hex).map((c) => Math.round(dark ? c + (255 - c) * 0.55 : c * 0.62)).join(', ')})`);
+}
 function t8Spot(hex, keep = true) {
   const s = $('m').style;
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = T8_SPOT;
-  {
-    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-    const L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
-    s.setProperty('--spot', hex.toLowerCase()); s.setProperty('--on-spot', L > 0.3 ? '#111' : '#fff');
-  }
-  $('m-spot-pick').value = hex.toLowerCase();
-  if (keep) try { if (hex.toLowerCase() !== T8_SPOT) localStorage.setItem(T8_SPOT_KEY, hex.toLowerCase()); else localStorage.removeItem(T8_SPOT_KEY); } catch {}
+  hex = hex.toLowerCase();
+  if (hex === T8_SPOT) for (const v of ['--spot', '--on-spot']) s.removeProperty(v);
+  else { s.setProperty('--spot', hex); s.setProperty('--on-spot', t8Lum(t8Rgb(hex)) > 0.3 ? '#111' : '#fff'); }
+  $('m-spot-pick').value = hex; t8SpotHot();
+  if (keep) try { if (hex !== T8_SPOT) localStorage.setItem(T8_SPOT_KEY, hex); else localStorage.removeItem(T8_SPOT_KEY); } catch {}
 }
 {
   const pick = document.createElement('input');
-  pick.type = 'color'; pick.id = 'm-spot-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Spot colour'); pick.tabIndex = -1;
+  pick.type = 'color'; pick.id = 'm-spot-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Pad colour'); pick.tabIndex = -1;
   $('m-opts').after(pick);
   pick.addEventListener('input', () => t8Spot(pick.value));
   let saved = null; try { saved = localStorage.getItem(T8_SPOT_KEY); } catch {}
@@ -12737,7 +13269,13 @@ function t8Spot(hex, keep = true) {
 $('m-title').addEventListener('click', (e) => { if (mWide.matches) { e.stopPropagation(); $('m-opts').click(); } });
 {
   const card = document.querySelector('.m-rand-card'), key = $('m-rnd-open');
-  const show = (on) => { $('m').classList.toggle('m-rnd-open', on); key.setAttribute('aria-pressed', on); key.setAttribute('aria-expanded', on); };
+  // (the pop-up hangs under the key, its left edge on the key's, wherever the title line has put the key)
+  const place = () => {
+    card.style.left = card.style.top = '0px';
+    const c = card.getBoundingClientRect(), k = key.getBoundingClientRect(), z = mWinZoom();
+    card.style.left = `${Math.round((k.left - c.left) / z)}px`; card.style.top = `${Math.round((k.bottom - c.top) / z) + 6}px`;
+  };
+  const show = (on) => { $('m').classList.toggle('m-rnd-open', on); key.setAttribute('aria-pressed', on); key.setAttribute('aria-expanded', on); if (on) place(); };
   key.addEventListener('click', (e) => { e.stopPropagation(); show(!$('m').classList.contains('m-rnd-open')); });
   addEventListener('pointerdown', (e) => { if ($('m').classList.contains('m-rnd-open') && !card.contains(e.target) && !key.contains(e.target)) show(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
@@ -12822,7 +13360,10 @@ function g8Take() {
   if (g8.mode === 'lanes') return;
   g8.lanes = g8FromTracks(); g8.lens[g8.cur] = 1; g8.mode = 'lanes';
 }
-const g8Cells = {}, g8Labs = {}, g8LabsR = {};
+const g8Cells = {}, g8Labs = {}, g8LabsR = {}, g8Leds = [], g8Head = document.createElement('i');
+// (the grid's columns: a name, then the four beats of four steps with a gap before each and after the last, then the
+// name again: 23 tracks, app/board.css .m-g8-grid; step s sits in column g8Col(s))
+const g8Col = (s) => String(3 + s + (s >> 2)), G8_COL_R = '23';
 {
   const box = $('m-grid');
   for (const id of G8_IDS) {
@@ -12833,7 +13374,7 @@ const g8Cells = {}, g8Labs = {}, g8LabsR = {};
     g8Cells[id] = [];
     for (let s = 0; s < 16; s++) {
       const c = document.createElement('button');
-      c.type = 'button'; c.className = 'm-g8-cell' + (s % 4 === 0 ? ' beat' : '');
+      c.type = 'button'; c.className = 'm-g8-cell' + (s % 4 === 0 ? ' beat' : s % 4 === 3 ? ' end' : '');
       c.dataset.id = id; c.dataset.s = s;
       // (a click from the keyboard: the same as a tap)
       c.addEventListener('click', (e) => { if (e.detail === 0) { g8PaintStart(c, e); g8PaintEnd(); } });
@@ -12841,11 +13382,21 @@ const g8Cells = {}, g8Labs = {}, g8LabsR = {};
       box.append(c); g8Cells[id].push(c);
     }
   }
-  // the names again on the right (after the lanes, so the beat-gap rules' child counts stay as they are)
+  // the names again on the right
   for (const id of G8_IDS) {
     const lab = g8Labs[id].cloneNode(true); lab.classList.add('right'); lab.addEventListener('click', () => g8Select(id));
     box.append(lab); g8LabsR[id] = lab;
   }
+  // the row of step LEDs over the lanes (the one on the step playing lit) and the playhead: an outline round the
+  // column playing. Both after the lanes too, and neither takes a click
+  for (let s = 0; s < 16; s++) {
+    const led = document.createElement('i');
+    led.className = 'm-g8-led' + (s % 4 === 0 ? ' beat' : ''); led.setAttribute('aria-hidden', 'true');
+    led.style.gridRow = '1'; led.style.gridColumn = g8Col(s);
+    box.append(led); g8Leds.push(led);
+  }
+  g8Head.className = 'm-g8-head'; g8Head.setAttribute('aria-hidden', 'true'); g8Head.hidden = true;
+  box.append(g8Head);
   for (let i = 0; i < G8_N; i++) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'm-toggle'; b.textContent = String(i + 1); b.title = `pattern ${i + 1} (key ${i + 1})`;
@@ -12982,10 +13533,10 @@ new MutationObserver(() => g8Unauto()).observe($('m'), { attributes: true, attri
 // options menu, the kick at the top
 function g8Order() {
   G8_IDS.forEach((id, i) => {
-    const row = String(g8.bdTop ? i + 1 : G8_IDS.length - i);
+    const row = String((g8.bdTop ? i + 1 : G8_IDS.length - i) + 1); // (row 1 is the step LEDs)
     g8Labs[id].style.gridRow = row; g8Labs[id].style.gridColumn = '1';
-    g8LabsR[id].style.gridRow = row; g8LabsR[id].style.gridColumn = '18';
-    g8Cells[id].forEach((c, s) => { c.style.gridRow = row; c.style.gridColumn = String(s + 2); });
+    g8LabsR[id].style.gridRow = row; g8LabsR[id].style.gridColumn = G8_COL_R;
+    g8Cells[id].forEach((c, s) => { c.style.gridRow = row; c.style.gridColumn = g8Col(s); });
   });
 }
 function g8SetBdTop(on) { g8.bdTop = on; g8Save(); g8Order(); }
@@ -13030,9 +13581,15 @@ function g8Draw() {
     g8Cells[id].forEach((c, s) => {
       const on = !!L[id].on[p0 + s], acc = on && !!L[id].acc[p0 + s];
       c.classList.toggle('on', on); c.classList.toggle('acc', acc); c.classList.toggle('now', s === g8Now && g8PlayPage === g8.page);
+      c.classList.toggle('picked', id === g8.sel); // (the picked sound's lane: a brighter trace)
       c.setAttribute('aria-label', `${T8_NAME[id]} step ${p0 + s + 1}${on ? acc ? ', accent' : ', on' : ''}`);
     });
   }
+  // (the step LEDs and the playhead's outline: on the bar shown while it is the one playing)
+  const here = g8Now >= 0 && g8PlayPage === g8.page;
+  g8Leds.forEach((l, s) => l.classList.toggle('now', here && s === g8Now));
+  g8Head.hidden = !here;
+  if (here) g8Head.style.gridColumn = g8Col(g8Now);
   [...$('m-g8-presets').children].forEach((b, i) => { b.setAttribute('aria-pressed', lanes && i === g8.cur);
     b.textContent = g8.rec === i ? 'STOP' : String(i + 1); b.classList.toggle('rec', g8.rec === i); b.classList.toggle('used', G8_IDS.some((id) => g8.pats[i][id].on.some((v, k) => v && k < g8.lens[i] * 16))); });
   [...$('m-g8-bars').children].forEach((b, i) => {
@@ -13043,7 +13600,7 @@ function g8Draw() {
   $('m-g8-more').disabled = !lanes || n >= 4;
   g8PreName();
   g8Over(!lanes);
-  $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records from the next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
+  $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
 }
 // the playhead, and redraws when the generator changes the pattern
 const g8Mark = markStep;
@@ -13123,6 +13680,15 @@ try {
 } catch (e) {}
 const t8mSave = () => { try { localStorage.setItem(T8M_KEY, JSON.stringify(t8m)); } catch (e) {} };
 const t8mNames = {};
+// each sound's level meters: a column of LEDs beside its level fader, here and on its card on the grid page, lit to
+// the sound's own peak after its level and pan (from the audio thread's 'lvl' events). --m counts the LEDs lit out of
+// G8_LEDS, the long meters' on this page; a card's shorter one lights one for every two (app/board.css .m-g8-meter)
+const g8Meters = {}, G8_LEDS = 28;
+function g8MeterIn(id, strip) {
+  const meter = document.createElement('u'); meter.className = 'm-g8-meter'; meter.setAttribute('aria-hidden', 'true');
+  strip.lastElementChild.querySelector('.m-vtrack').append(meter);
+  (g8Meters[id] ??= { els: [], in: 0, db: -60 }).els.push(meter);
+}
 const t8mSend = (id) => send({ type: 'vmix808', id, ...t8m[id] });
 T8_ORDER.forEach(t8mSend);
 {
@@ -13134,31 +13700,29 @@ T8_ORDER.forEach(t8mSend);
     name.type = 'button'; name.className = 'm-808-vname'; name.textContent = id; name.title = `${T8_NAME[id]}: tap to hear it`;
     name.addEventListener('click', () => t8Audition(id));
     strip.append(name); t8mNames[id] = name; // (it lights as the sound hits, as on the grid: g8Flash)
-    const knob = (label, k, min, max, show) => mFader(strip, label, { knob: true, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
+    const knob = (label, k, min, max, show, bi = false) => mFader(strip, label, { knob: true, bi, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
       set: (v) => { t8m[id][k] = v; t8mSave(); t8mSend(id); mDrawAll(); } });
     knob('verb', 'verb', 0, 100, (v) => (v ? String(v) : 'off'));
-    knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`));
+    knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`), true);
     mFader(strip, 'level', { knob: false, min: 0, max: 127, get: () => t8m[id].vol, show: String, dflt: 127,
       set: (v) => { t8m[id].vol = v; t8mSave(); t8mSend(id); mDrawAll(); } });
+    g8MeterIn(id, strip);
     box.append(strip);
   }
 }
 // the same, beside each sound's controls on the grid page: its reverb send and pan, over a tall level fader
-// with its meter in it (the sound's own peak after its level and pan, from the audio thread's 'lvl' events)
-const g8Meters = {};
+// with its meter beside it
 for (const id of T8_ORDER) {
   const card = t8Cards[id].find((c) => c.closest('#m-g8-side'));
   if (!card) continue;
   const strip = document.createElement('div'); strip.className = 'm-g8-strip';
-  const knob = (label, k, min, max, show) => mFader(strip, label, { knob: true, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
+  const knob = (label, k, min, max, show, bi = false) => mFader(strip, label, { knob: true, bi, min, max, get: () => t8m[id][k], show, dflt: T8M_0[k],
     set: (v) => { t8m[id][k] = v; t8mSave(); t8mSend(id); mDrawAll(); } });
   knob('verb', 'verb', 0, 100, (v) => (v ? String(v) : 'off'));
-  knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`));
+  knob('pan', 'pan', 0, 127, (v) => (v === 63 ? 'C' : v < 63 ? `L${63 - v}` : `R${v - 63}`), true);
   mFader(strip, 'level', { knob: false, min: 0, max: 127, get: () => t8m[id].vol, show: String, dflt: 127,
     set: (v) => { t8m[id].vol = v; t8mSave(); t8mSend(id); mDrawAll(); } });
-  const meter = document.createElement('u'); meter.className = 'm-g8-meter'; meter.setAttribute('aria-hidden', 'true');
-  strip.lastElementChild.querySelector('.m-vtrack').append(meter);
-  g8Meters[id] = { el: meter, in: 0, db: -60 };
+  g8MeterIn(id, strip);
   card.append(strip);
   // (the knobs on the left and the strip share one row grid: at least the strip's three rows)
   card.style.setProperty('--rows', Math.max(3, Math.ceil(T8_PARAMS[id].length / 3)));
@@ -13171,7 +13735,8 @@ function g8MFrame(t) {
   for (const id in g8Meters) {
     const m = g8Meters[id], db = m.in > 0 ? 20 * Math.log10(m.in) : -99; m.in = 0;
     m.db = Math.max(db, m.db - 30 * dt, -48);
-    m.el.style.height = `${((m.db + 48) / 48) * 100}%`;
+    const lit = Math.ceil(Math.min(1, (m.db + 48) / 48) * G8_LEDS - 1e-6);
+    if (lit !== m.lit) { m.lit = lit; for (const el of m.els) el.style.setProperty('--m', lit); }
     if (m.db > -48) live = true;
   }
   g8MRaf = live ? requestAnimationFrame(g8MFrame) : 0; if (!live) g8MT = 0;

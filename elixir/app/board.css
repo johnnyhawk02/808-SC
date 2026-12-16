@@ -1,0 +1,508 @@
+/* ==== 808 SC: the Board look (0.38.0) ====
+   The whole screen as the circuit board itself: green solder mask, white silkscreen lettering in JetBrains Mono, gold
+   pads on traces for the steps (a square pad on each beat's first step), gold dials with a ring of ticks, square
+   trimmers for the schematic parts, slide-pot level faders with LED meters, and a row of step LEDs over the lanes.
+   This sheet comes last (build.mjs), over the sheets before it: they still lay the pages out, this one draws them and
+   moves the page tabs up into the title line. The colours are variables on .m: the stylesheet's are the green board
+   with gold pads; options › board colour and pad colour (tr808.js: t8Panel, t8Spot) set others inline. */
+
+/* ---- the board's colours and type ----
+   --panel the solder mask, --pit the dark of a hole or a well, --ink the silkscreen, --muted the silkscreen's small
+   print, --line and --trace the outlines and rules (bright and plain), --trace-2 a trace under the mask, --trace-hi
+   and --ring-hi the picked lane's trace and empty pads, --spot the pads, --spot-hot a pad lit, --red an LED */
+.m {
+  --panel: #0e3b2e; --pit: #0a2e24; --ink: #e8eee6; --muted: #a9c0b2; --line: #5e9981; --trace: #2f7a5f; --trace-2: #1c5a45; --trace-hi: #3e9172; --ring-hi: #4fa584;
+  --spot: #d8b15a; --spot-hot: #f6dc96; --on-spot: #0e3b2e; --red: #ff6b4a; --shade: rgba(3, 18, 13, .72);
+  --tint: rgba(232, 238, 230, .07); --tint-2: rgba(232, 238, 230, .12); --ghost: rgba(232, 238, 230, .12); --led: var(--ink); --glow: 14, 59, 46; --rule: 1px solid var(--trace);
+  --display: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --body: var(--display); --mono: var(--display);
+  --fs-xs: 9.5px; --fs-s: 10.5px; --fs-m: 11px; --fs-l: 14px;
+  /* (a dial's width, and the three sizes of a step's pad: empty, on, accent) */
+  --knob: 64px; --pad-0: 10px; --pad: 22px; --pad-acc: 24px;
+}
+body { background: #06140f; }
+.fit body { background: var(--board, #0e3b2e); }
+#m.m { background: var(--panel); border: 0; border-radius: 0; box-shadow: none; color: var(--ink);
+  font-family: var(--body); font-size: var(--fs-s); font-weight: 500; line-height: 1.2; letter-spacing: .03em; -webkit-font-smoothing: antialiased; }
+.win #m.m { border-radius: 6px; box-shadow: 0 0 0 1px #04100b, 0 12px 44px rgba(0, 0, 0, .6); }
+#m.m::after { content: none; }
+#m.m button, #m.m input, #m.m select, #m.m output { font-family: inherit; letter-spacing: inherit; }
+#m.m .m-card { background: none; border: 0; border-radius: 0; box-shadow: none; }
+/* (nothing casts the old glass's shadow) */
+#m.m .m-vtrack i, #m.m .m-gr i b, #m.m .m-seq-steps i::after, #m.m .m-seq-steps i::before { filter: none; }
+#m.m ::selection { background: var(--spot); color: var(--on-spot); }
+#m.m ::-webkit-scrollbar { width: 6px; height: 6px; }
+#m.m ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+#m.m ::-webkit-scrollbar-track { background: transparent; }
+#m.m * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#m.m a { color: var(--ink); }
+#m.m a:hover { color: var(--spot); }
+
+/* ---- keys: a dark well with a plain outline; the one on or chosen is a gold pad ---- */
+#m.m .m-btn, #m.m .m-toggle, #m.m .m-pload, #m.m .m-irbtn, #m.m .m-tabs button, #m.m .m-808-acts button {
+  background: var(--pit) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: 3px; box-shadow: none !important;
+  font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-shadow: none; opacity: 1; transition: none; }
+#m.m .m-btn:hover, #m.m .m-toggle:hover, #m.m .m-pload:hover, #m.m .m-irbtn:hover, #m.m .m-tabs button:hover, #m.m .m-808-acts button:hover { border-color: var(--ink) !important; }
+#m.m .m-btn:active, #m.m .m-toggle:active, #m.m .m-irbtn:active, #m.m .m-808-acts button:active { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--panel) !important; }
+#m.m .m-big, #m.m .m-toggle[aria-pressed="true"], #m.m .m-tabs button[aria-selected="true"], #m.m .m-plist li.cur .m-pload,
+#m.m .m-rs-tabs .m-btn[aria-selected="true"], #m.m .m-voice .m-btn[aria-selected="true"], #m.m .m-ch-list .m-btn[aria-pressed="true"], #m.m .m-looplens .m-btn[aria-pressed="true"],
+#m.m .m-ccp .m-btn[aria-pressed="true"] {
+  background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; font-weight: 700; }
+#m.m .m-big:active { background: var(--spot-hot) !important; border-color: var(--spot-hot) !important; color: var(--on-spot) !important; }
+#m.m .m-btn:disabled, #m.m .m-toggle:disabled { opacity: 1; color: var(--muted) !important; border-color: var(--trace) !important; background: none !important; cursor: default; }
+#m.m button:focus-visible, #m.m .m-vtrack:focus-visible, #m.m select:focus-visible, #m.m input:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+#m.m .m-btn { font-size: var(--fs-s) !important; }
+#m.m .m-toggle { font-size: var(--fs-s) !important; }
+
+/* a checkbox: a gold pad with a tick when on, an empty well when off */
+#m.m .m-chk { gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; }
+#m.m .m-chk i { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--pit); box-shadow: none; }
+#m.m .m-chk input:checked + i { border-color: var(--spot);
+  background: var(--spot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='%230a2e24' stroke-width='2'/%3E%3C/svg%3E") center / 14px 14px no-repeat; }
+#m.m .m-chk input:focus-visible + i { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+/* a field to type in or pick from: a dark well */
+#m.m .m-pname, #m.m .m-psearch, #m.m .m-irpick select { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--pit); color: var(--ink);
+  font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+#m.m .m-pname::placeholder, #m.m .m-psearch::placeholder { color: var(--muted); opacity: 1; }
+#m.m .m-pname:focus, #m.m .m-psearch:focus { outline: 1px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+#m.m .m-irpick select option, #m.m .m-irpick select optgroup { color: #111; background: #fff; }
+
+/* a heading with its controls; a section's name in the pads' colour, spaced like a silkscreen legend */
+#m.m .m-chead b, #m.m .m-fx-row > b, #m.m .m-fxhead b, #m.m .m-prepop-head b, #m.m .m-userhead, #m.m .m-808-ptitle, #m.m .m-pgroup, #m.m .m-mutes-head b, #m.m .m-dens > b {
+  font-size: var(--fs-s) !important; font-weight: 700; letter-spacing: .16em !important; text-transform: uppercase; color: var(--spot); opacity: 1; }
+#m.m .m-note { font-size: var(--fs-s); line-height: 1.45; color: var(--muted); letter-spacing: .02em; }
+
+/* ---- dials: a ring of eleven ticks (the ones up to the value lit), a dark body with a silkscreen edge and a gold
+   rotor with its pointer. The ring is ::before, its lit ticks the i, the body and rotor ::after (turned to the value).
+   A pan dial (.m-bi) lights from the middle tick out to its side ---- */
+#m.m .m-vf.m-knob { gap: 0; }
+#m.m .m-vf.m-knob .m-vtrack { margin: 8px 0 6px; cursor: ns-resize; }
+#m.m .m-knob .m-vtrack::before, #m.m .m-knob .m-vtrack i { border-radius: 50%;
+  -webkit-mask: conic-gradient(from 221.5deg, #000 0 var(--lit, 277deg), transparent 0), radial-gradient(closest-side, transparent 84.5%, #000 86% 99%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+#m.m .m-knob .m-vtrack::before { content: ""; background: repeating-conic-gradient(from 223.4deg, var(--trace) 0 3.2deg, transparent 3.2deg 27deg); }
+#m.m .m-knob .m-vtrack i { --v: calc(var(--f) * 270deg); --lit: calc(var(--v) + min(7deg, var(--f) * 100000deg)); height: var(--k);
+  background: repeating-conic-gradient(from 223.4deg, var(--spot-hot) 0 3.2deg, transparent 3.2deg 27deg); transition: none; }
+/* (a tick lights whole, at the nearest tenth of the turn, where the browser can round) */
+@supports (width: round(nearest, 1px, 1px)) { #m.m .m-knob .m-vtrack i { --v: round(nearest, calc(var(--f) * 270deg), 27deg); } }
+#m.m .m-knob.m-bi .m-vtrack i {
+  -webkit-mask: conic-gradient(from 221.5deg, transparent 0 min(var(--v), 135deg), #000 0 calc(max(var(--v), 135deg) + 7deg), transparent 0), radial-gradient(closest-side, transparent 84.5%, #000 86% 99%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+#m.m .m-knob .m-vtrack::after { content: ""; display: block; --d: calc(var(--k) * .7); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%;
+  background: linear-gradient(var(--pit), var(--pit)) 50% 25.4% / max(2px, calc(var(--d) * .065)) 33% no-repeat,
+    radial-gradient(closest-side, var(--spot) 0 69%, var(--pit) 71% calc(100% - 1.6px), var(--ink) calc(100% - 1px) 100%);
+  transform: rotate(calc(var(--f) * 270deg - 135deg)); }
+#m.m .m-knob .m-vtrack.mod::after { transform: rotate(calc(var(--b) * 270deg - 135deg)); }
+#m.m .m-knob.held .m-vtrack::after, #m.m .m-knob .m-vtrack:hover::after { background: linear-gradient(var(--pit), var(--pit)) 50% 25.4% / max(2px, calc(var(--d) * .065)) 33% no-repeat,
+    radial-gradient(closest-side, var(--spot-hot) 0 69%, var(--pit) 71% calc(100% - 1.6px), var(--ink) calc(100% - 1px) 100%); }
+/* a dial's name over it and its value under it */
+#m.m .m-vf .m-flab { font-size: var(--fs-xs) !important; font-weight: 600; letter-spacing: .1em !important; color: var(--muted); text-transform: uppercase; line-height: 1.2; }
+#m.m .m-vf output { align-self: center; font-size: var(--fs-m) !important; font-weight: 500; letter-spacing: .03em; color: var(--ink); opacity: 1; line-height: 1.2; text-transform: uppercase; }
+#m.m .m-vf.seq .m-flab { background: var(--spot); color: var(--on-spot); padding: 0 4px; }
+
+/* ---- a schematic part: a square trimmer. The body is ::before, the mark over it (the i) shows where the printed
+   value is, and the gold slot (::after) turns to the value in use ---- */
+#m.m .m-808-pset { --knob: 40px; }
+#m.m .m-808-pset .m-vf.m-knob .m-vtrack { margin: 4px 0 4px; }
+#m.m .m-808-pset .m-knob .m-vtrack::before { --b: calc(var(--k) * .76); width: var(--b); height: var(--b); margin: calc(var(--b) / -2 + var(--k) * .05) 0 0 calc(var(--b) / -2);
+  box-sizing: border-box; border: 1px solid var(--ink); border-radius: 2px; background: var(--pit); -webkit-mask: none; mask: none; }
+#m.m .m-808-pset .m-knob .m-vtrack i { width: 6px; height: 4px; left: 50%; top: 0; margin: 0 0 0 -3px; border-radius: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); -webkit-mask: none; mask: none; }
+#m.m .m-808-pset .m-knob .m-vtrack::after { --d: calc(var(--k) * .54); margin-top: calc(var(--d) / -2 + var(--k) * .05);
+  background: linear-gradient(var(--pit), var(--pit)) 50% 4% / max(2px, calc(var(--d) * .11)) 50% no-repeat, var(--spot); }
+#m.m .m-808-pset .m-knob.held .m-vtrack::after, #m.m .m-808-pset .m-knob .m-vtrack:hover::after { background: linear-gradient(var(--pit), var(--pit)) 50% 4% / max(2px, calc(var(--d) * .11)) 50% no-repeat, var(--spot-hot); }
+#m.m .m-808-pset .m-vf .m-flab { color: var(--ink); letter-spacing: .02em !important; }
+#m.m .m-808-pset .m-vf output { font-size: var(--fs-xs) !important; color: var(--muted); text-transform: none; }
+
+/* ---- a level fader: a slide pot. The slot is ::before, the gold cap the i, and beside it the meter: --n LEDs (fourteen
+   on a card, twenty-eight on the mix page's long faders), as many lit as --m says, which counts in twenty-eighths
+   (tr808-mix.js), the top fifth red ---- */
+#m.m .m-g8-strip .m-vf:not(.m-knob), #m.m .m-808-strip .m-vf:not(.m-knob) { gap: 0; }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack {
+  width: 46px !important; margin: 8px 0 6px; background: none; overflow: visible; border-radius: 0; cursor: ns-resize; }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack::before, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack::before {
+  content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 8px; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 4px; background: var(--pit); }
+#m.m .m-g8-strip .m-vf:not(.m-knob) .m-vtrack i, #m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack i {
+  left: 0; right: auto; width: 28px; height: 12px; bottom: calc(var(--f) * (100% - 12px)); border-radius: 2px; transition: none;
+  background: linear-gradient(var(--pit), var(--pit)) center / 100% 2px no-repeat, var(--spot); }
+#m.m .m-vf:not(.m-knob).held .m-vtrack i, #m.m .m-vf:not(.m-knob) .m-vtrack:hover i { background: linear-gradient(var(--pit), var(--pit)) center / 100% 2px no-repeat, var(--spot-hot); }
+#m.m .m-vf.held .m-vtrack { outline: 0; }
+#m.m .m-g8-meter { --m: 0; --n: 14; --leds: repeating-linear-gradient(to top, #000 0 calc(100% / var(--n) - 2px), transparent calc(100% / var(--n) - 2px) calc(100% / var(--n)));
+  position: absolute; right: 0; left: auto; top: 0; bottom: 0; width: 6px; height: auto; opacity: 1; pointer-events: none; text-decoration: none; border-radius: 0; background: none; }
+#m.m .m-g8-meter::before, #m.m .m-g8-meter::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--leds); mask: var(--leds); }
+#m.m .m-g8-meter::before { background: var(--trace-2); }
+#m.m .m-g8-meter::after { --seg: calc(var(--m) * var(--n) / 28); background: linear-gradient(to top, var(--spot-hot) 0 calc(100% * 11 / 14), var(--red) 0);
+  clip-path: inset(calc(100% - var(--seg) * 100% / var(--n)) 0 0 0); }
+@supports (width: round(up, 1px, 1px)) { #m.m .m-g8-meter::after { --seg: round(up, calc(var(--m) * var(--n) / 28), 1); } }
+
+/* a meter that runs sideways (the sidechain's duck): --n LEDs, lit from the right; --m counts the lit ones in
+   thirtieths (mobile-pages.js) */
+#m.m .m-gr { --n: 30; grid-template-columns: auto auto; justify-content: start; gap: 10px; font-size: var(--fs-s); }
+#m.m .m-gr i { width: calc(var(--n) * 12px - 2px); height: 8px; border-radius: 0; background: repeating-linear-gradient(to left, var(--trace-2) 0 10px, transparent 10px 12px); }
+#m.m .m-gr i b { --m: 0; --seg: calc(var(--m) * var(--n) / 30); width: max(0px, calc(var(--seg) * 12px - 2px)); background: repeating-linear-gradient(to left, var(--spot-hot) 0 10px, transparent 10px 12px); background-position: right; transition: none; }
+@supports (width: round(up, 1px, 1px)) { #m.m .m-gr i b { --seg: round(up, calc(var(--m) * var(--n) / 30), 1); } }
+#m.m .m-gr output { min-width: 4.5em; font-size: var(--fs-s); color: var(--muted); text-transform: uppercase; }
+/* a bar that sets a value (the randomisers' settings, the step sequencer's rows): a slot with a gold fill */
+#m.m .m-seq-len { height: 20px; border: 1px solid var(--line); border-radius: 3px; background: var(--pit); }
+#m.m .m-seq-len i { left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--w, 1)); border-radius: 1px; background: var(--spot); }
+#m.m .m-seq-lenrow { font-size: var(--fs-s); letter-spacing: .08em; color: var(--muted); }
+#m.m .m-seq-lenrow output { color: var(--ink); }
+
+/* ---- the title line: the logo and the board's revision, RND and UNDO, the page tabs in the middle, then the CPU
+   readout, play and record ---- */
+#m.m .m-top { border: 0; }
+#m.m .m-logo { height: 28px; }
+#m.m.m-dark .m-logo { filter: invert(1) brightness(.93); mix-blend-mode: screen; }
+#m.m .m-title { display: inline-flex; align-items: center; gap: 0; letter-spacing: .03em; }
+#m.m .m-title .m-ver { position: static; transform: none; width: auto; display: flex; flex-direction: column; gap: 3px; margin: 0 10px 0 12px; text-align: left;
+  font-size: var(--fs-s); font-weight: 500; letter-spacing: .03em; color: var(--ink); opacity: 1; text-transform: none; pointer-events: none; }
+#m.m .m-ver-v, #m.m .m-cpu i { font-style: normal; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-loading { position: absolute; left: 0; top: calc(100% + 3px); margin: 0; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--spot); opacity: 1; white-space: nowrap; }
+#m.m .m-rndbtn, #m.m .m-undobtn, #m.m .m-setbtn { min-height: 30px; height: 30px; padding: 0 14px !important; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-rndbtn { background: none !important; border-color: var(--ink) !important; }
+#m.m .m-rndbtn[aria-expanded="true"] { background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; }
+#m.m .m-setbtn svg { stroke-width: 1.8; }
+#m.m .m-pagename { font-size: var(--fs-s); font-weight: 700; letter-spacing: .16em; color: var(--spot); }
+/* the transport: CPU over its reading, play a gold key (silkscreen white while it runs, showing stop), record a gold
+   ring round a red lamp (the lamp pulses while it records, the time beside it) */
+#m.m .m-allmodels { display: block; }
+#m.m .m-cpu { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding: 0; font-size: var(--fs-s); font-weight: 500; letter-spacing: .03em; line-height: 1.2; text-decoration: none; }
+#m.m .m-cpu b { font-weight: 500; }
+#m.m .m-cpu.m-cpu-hot b { color: var(--red); font-weight: 700; }
+#m.m #m-play.m-play, #m.m #m-play.m-play[aria-pressed="true"] { width: 60px; min-height: 36px; height: 36px; padding: 0; border: 0 !important; border-radius: 3px; background: var(--spot) !important; color: var(--on-spot) !important; }
+#m.m #m-play.m-play[aria-pressed="true"] { background: var(--ink) !important; color: var(--panel) !important; }
+#m.m #m-play.m-play:hover { background: var(--spot-hot) !important; }
+#m.m #m-play.m-play svg { width: 20px; height: 20px; }
+#m.m #m-rec.m-rec, #m.m #m-rec.m-rec.on { min-height: 36px; height: 36px; padding: 0; gap: 8px !important; border: 0 !important; background: none !important; color: var(--ink) !important; }
+#m.m #m-rec > i, #m.m #m-rec.on > i { box-sizing: border-box; width: 36px; height: 36px; border: 4px solid var(--spot); border-radius: 50%;
+  background: radial-gradient(circle, var(--red) 0 5.5px, var(--pit) 6.5px); animation: none; }
+#m.m #m-rec:hover > i { border-color: var(--spot-hot); }
+#m.m #m-rec.on > i { background: radial-gradient(circle, var(--red) 0 7.5px, var(--pit) 8.5px); animation: b-lamp 1s steps(2, jump-none) infinite; }
+@keyframes b-lamp { to { background-color: var(--pit); background-image: radial-gradient(circle, color-mix(in srgb, var(--red) 35%, var(--pit)) 0 7.5px, var(--pit) 8.5px); } }
+@media (prefers-reduced-motion: reduce) { #m.m #m-rec.on > i { animation: none; } }
+#m.m #m-rec > span { order: -1; font-size: var(--fs-s); font-weight: 600; color: var(--red); }
+#m.m #m-rec:disabled { opacity: .4; }
+#m.m .m-loop { background: var(--pit) !important; border: 1px solid var(--line) !important; }
+
+/* the page tabs: keys in a row, the page shown a gold pad */
+#m.m > .m-tabs { border: 0; }
+#m.m > .m-tabs button { min-height: 30px; font-size: var(--fs-s) !important; font-weight: 500; letter-spacing: .12em; }
+#m.m > .m-tabs button::before, #m.m > .m-tabs button::after { content: none; }
+
+@media (min-width: 1000px) {
+  #m.m { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); gap: 12px 16px; padding: 16px 20px 18px; max-width: none; }
+  #m.m > .m-top { grid-area: 1 / 1; justify-self: start; align-self: center; position: relative; width: auto !important; display: flex; align-items: center; gap: 8px; padding: 0; }
+  #m.m > .m-tabs { grid-area: 1 / 2; align-self: center; display: flex; gap: 4px; margin: 0; padding: 0; clip-path: none; }
+  #m.m > .m-tabs button { width: 124px; height: 30px; min-height: 30px; padding: 0; background: none !important; }
+  #m.m > .m-tabs button[aria-selected="true"] { background: var(--spot) !important; }
+  #m.m > .m-card.m-trans { grid-area: 1 / 3; justify-self: end; align-self: center; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; }
+  #m.m .m-trans .m-allmodels { margin-right: 4px; }
+  #m.m .m-panel:not([data-m-panel="play"]) { grid-area: 2 / 1 / 3 / 4; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0; }
+
+  /* the randomisers' pop-up, under RND */
+  #m.m.m-rnd-open .m-pages .m-rand-card { top: 43px; left: 144px; width: 230px; padding: 6px !important; background: var(--panel); border: 1px solid var(--ink) !important; border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+  #m.m.m-rnd-open .m-rand-card .m-rand { gap: 4px; }
+  #m.m.m-rnd-open .m-rand-card .m-rand .m-btn { min-height: 34px; padding: 0 12px; text-align: left; font-size: var(--fs-s) !important; letter-spacing: .08em; }
+  #m.m .m-rand .m-btn:not(#m-undo)::before { content: none; }
+}
+
+/* ---- the grid page: the pattern keys, the step LEDs, sixteen lanes of pads on traces, then the foot ---- */
+#m.m .m-g8-card { gap: 8px 20px; padding: 0; }
+#m.m .m-g8-presets { gap: 4px; }
+#m.m .m-g8-presets .m-toggle, #m.m .m-g8-picks .m-toggle { min-height: 30px; font-size: var(--fs-m) !important; font-weight: 600; letter-spacing: .04em; }
+/* (a pattern or a sound with nothing in it: no well, a faint outline, small print) */
+#m.m .m-g8-presets .m-toggle:not(.used):not(.rec):not([aria-pressed="true"]), #m.m .m-g8-picks .m-toggle:not(.used):not([aria-pressed="true"]) {
+  background: none !important; border-color: var(--trace) !important; color: var(--muted) !important; opacity: 1; }
+#m.m .m-g8-presets .m-toggle:not(.used):not(.rec):not([aria-pressed="true"]):hover, #m.m .m-g8-picks .m-toggle:not(.used):not([aria-pressed="true"]):hover { border-color: var(--ink) !important; }
+#m.m .m-g8-presets .m-toggle.rec { background: var(--red) !important; border-color: var(--red) !important; color: var(--pit) !important; animation: g8rec 1s steps(2) infinite; }
+
+/* the lanes: a name, the four beats of four steps with a gap before each and after the last, the name again; the
+   step LEDs in a row of their own on top (tr808-grid.js: g8Col, g8Order) */
+#m.m .m-g8-grid { grid-template-columns: 30px 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px repeat(4, minmax(0, 1fr)) 8px 30px;
+  grid-template-rows: 14px repeat(16, minmax(0, 1fr)); gap: 0; }
+#m.m .m-g8-lab, #m.m .m-g8-lab.sel { display: block; grid-column: auto; padding: 0; font-size: var(--fs-m) !important; font-weight: 600; letter-spacing: .04em; color: var(--muted) !important; opacity: 1; text-align: left; text-decoration: none; background: none !important; border-radius: 0; }
+#m.m .m-g8-lab.right { padding: 0; text-align: right; display: block; }
+#m.m .m-g8-lab.used { color: var(--ink) !important; }
+#m.m .m-g8-lab.sel { color: var(--spot) !important; }
+#m.m .m-g8-lab:hover { color: var(--spot-hot) !important; }
+#m.m .m-g8-lab:active { background: none !important; color: var(--spot-hot) !important; }
+/* a step: its trace through the middle (from the pad on a beat's first step, to the pad on its last), and its pad:
+   an empty ring, a gold ring with a hole when on, a solid gold pad for an accent; square on each beat's first step */
+#m.m .m-g8-cell { --tr: var(--trace-2); --ring: var(--trace); --gold: var(--spot); margin: 0; display: grid; place-items: center; border: 0 !important; border-radius: 0; opacity: 1;
+  background: linear-gradient(var(--tr), var(--tr)) center / 100% 2px no-repeat !important; }
+#m.m .m-g8-cell.beat { background-size: calc(50% + 1px) 2px !important; background-position: right center !important; }
+#m.m .m-g8-cell.end { background-size: calc(50% + 1px) 2px !important; background-position: left center !important; }
+#m.m .m-g8-cell.picked { --tr: var(--trace-hi); --ring: var(--ring-hi); }
+#m.m .m-g8-cell.now { --gold: var(--spot-hot); }
+#m.m .m-g8-cell::before { content: ""; box-sizing: border-box; width: var(--pad-0); height: var(--pad-0); border: 2px solid var(--ring); border-radius: 50%; background: var(--pit); }
+#m.m .m-g8-cell.beat::before { border-radius: 3px; }
+#m.m .m-g8-cell.on::before { width: var(--pad); height: var(--pad); border: calc(var(--pad) * .27) solid var(--gold); }
+#m.m .m-g8-cell.on.acc::before { width: var(--pad-acc); height: var(--pad-acc); border: 0; background: var(--gold); }
+#m.m .m-g8-cell:hover:not(.on)::before { border-color: var(--ink); }
+#m.m .m-g8-cell.now { outline: 0; }
+#m.m .m-g8-cell:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
+/* the step LEDs, and the playhead: a silkscreen outline round the column playing */
+.m-g8-led { width: 12px; height: 6px; justify-self: center; align-self: start; border-radius: 1px; background: var(--trace-2); pointer-events: none; }
+.m-g8-led.now { background: var(--red); box-shadow: 0 0 6px color-mix(in srgb, var(--red) 60%, transparent); }
+.m-g8-head { grid-row: 2 / -1; border: 1px solid var(--ink); pointer-events: none; z-index: 1; }
+.m-g8-head[hidden] { display: none; }
+
+/* the foot: the presets key, what plays, the bars, a bar more or less, a step left or right */
+#m.m .m-g8-foot { gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-g8-foot b { color: var(--ink); font-weight: 700; }
+#m.m .m-g8-foot .m-toggle { min-width: 32px; min-height: 32px; height: 32px; padding: 0 8px; font-size: var(--fs-s) !important; }
+#m.m .m-g8-foot #m-g8-pre { max-width: 250px; padding: 0 14px; background: none !important; border-color: var(--spot) !important; color: var(--spot) !important; font-weight: 600; letter-spacing: .08em; }
+#m.m .m-g8-foot #m-g8-pre:hover { border-color: var(--spot-hot) !important; }
+#m.m .m-g8-foot #m-g8-pre b { color: var(--ink); font-weight: 700; margin-left: .5em; }
+/* (where the line is full the presets key gives way first, down to a few letters of the name, then what plays) */
+#m.m .m-g8-foot > span:not([class]) { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 2px; overflow: hidden; text-overflow: ellipsis; letter-spacing: .05em; }
+#m.m .m-g8-foot #m-g8-pre { flex: 0 1000000 auto; min-width: 110px; }
+#m.m .m-g8-barbox { gap: 4px; margin-right: 4px; }
+#m.m .m-g8-bars { gap: 4px; margin-left: 4px; }
+#m.m .m-g8-shift { gap: 4px; }
+#m.m .m-g8-bars .m-toggle:not(.in) { opacity: 1; background: none !important; border: 1px dashed var(--line) !important; color: var(--muted) !important; }
+#m.m .m-g8-bars .m-toggle.now { outline: 1px solid var(--ink); outline-offset: 2px; }
+#m.m .m-g8-foot > .m-g8-key { display: none; }
+
+/* ---- beside the lanes: the sixteen sounds to pick from (each over its own little RND), then the picked sound's card ---- */
+#m.m .m-g8-side { gap: 6px; }
+#m.m .m-g8-picks { gap: 4px; }
+#m.m .m-g8-picks .m-toggle { border-radius: 3px 3px 0 0; }
+#m.m .m-g8-picks .m-toggle.hit, #m.m .m-g8-picks .m-toggle[aria-pressed="true"].hit { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--panel) !important; transition: none; }
+#m.m .m-g8-prnd { height: 16px; margin: 0; border: 1px solid var(--trace); border-top: 0; border-radius: 0 0 3px 3px; background: none; color: var(--muted); opacity: 1;
+  font-size: 8px !important; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+#m.m .m-g8-prnd:hover { color: var(--ink); border-color: var(--ink); }
+#m.m .m-g8-prnd:active { background: var(--ink); color: var(--panel); }
+
+/* the sound's card: its name and RANDOM / FACTORY, its dials beside its sends, pan and level, its parts, then what
+   its hits are */
+#m.m .m-g8-side .m-808-v { --knob: 68px; grid-template-columns: minmax(0, 1fr) 150px; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 0; padding: 14px 16px 12px; border: 1px solid var(--muted); border-radius: 4px; }
+#m.m .m-g8-side .m-808-v > .m-808-head { grid-area: 1 / 1 / 2 / -1; align-items: baseline; gap: 10px; padding-bottom: 12px; border-bottom: var(--rule); }
+#m.m .m-808-vname { min-height: 0; padding: 0 !important; font-size: var(--fs-m) !important; font-weight: 700; letter-spacing: .04em; color: var(--ink); border-radius: 2px; transition: none; }
+#m.m .m-g8-side .m-808-vname { font-size: 28px !important; line-height: 1; letter-spacing: .02em; }
+#m.m .m-808-vname:hover { color: var(--spot-hot); }
+#m.m .m-808-vname:active { background: none !important; color: var(--spot-hot); }
+#m.m .m-808-vname.hit { background: none !important; color: var(--spot-hot); transition: none; }
+.m-808-vfull { display: none; }
+#m.m .m-g8-side .m-808-vfull { display: block; font-size: var(--fs-m); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+#m.m .m-808-acts { gap: 6px; align-self: center; }
+#m.m .m-808-acts button { min-height: 26px; padding: 0 12px; background: none !important; border-color: var(--ink) !important; font-size: 10px; font-weight: 600; letter-spacing: .1em; }
+#m.m .m-g8-side .m-808-v > .m-808-set { grid-area: 2 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; gap: 16px 0; align-content: start; padding: 16px 0 18px; }
+#m.m .m-g8-side .m-808-v > .m-g8-strip { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr) 46px; grid-template-rows: auto auto; gap: 16px 4px; align-content: start; margin: 16px 0 18px; padding: 0 0 0 10px; border-left: var(--rule); }
+#m.m .m-g8-side .m-g8-strip .m-knob { grid-column: 1; }
+#m.m .m-g8-side .m-g8-strip .m-vf:not(.m-knob) { grid-column: 2; grid-row: 1 / -1; align-self: stretch; }
+#m.m .m-g8-side .m-g8-strip .m-vf:not(.m-knob) .m-vtrack { flex: 1; height: auto; min-height: 120px; }
+#m.m .m-g8-side .m-808-v > .m-808-parts { grid-area: 3 / 1 / 4 / -1; gap: 10px; padding: 14px 0 16px; border-top: var(--rule); }
+#m.m .m-808-pset { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 0; }
+#m.m .m-g8-side .m-808-v > .m-808-foot { grid-area: 5 / 1 / 6 / -1; }
+.m-808-foot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#m.m .m-808-foot { padding-top: 11px; border-top: var(--rule); }
+#m.m .m-808-status { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: 1; text-align: left; overflow: visible; }
+#m.m .m-808-status::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--line); }
+#m.m .m-808-status.own::before { background: var(--spot-hot); }
+#m.m .m-808-status.busy::before { background: var(--spot-hot); animation: g8rec .6s steps(2) infinite; }
+#m.m .m-808-revert { min-height: 0; padding: 0 0 1px; border: 0 !important; border-bottom: 1px solid var(--ink) !important; border-radius: 0; background: none !important; color: var(--ink) !important;
+  font-size: var(--fs-s) !important; font-weight: 700; letter-spacing: .08em; text-decoration: none; }
+#m.m .m-808-revert:hover { color: var(--spot-hot) !important; border-bottom-color: var(--spot-hot) !important; }
+@media (min-width: 1000px) {
+  #m.m .m-g8-card { grid-template-columns: minmax(0, 1fr) 480px; grid-template-rows: 30px minmax(0, 1fr) 32px; }
+  #m.m .m-g8-side { grid-template-rows: auto minmax(0, 1fr); }
+  #m.m .m-g8-side .m-808-v { overflow: hidden auto; }
+}
+
+/* ---- the presets pop-up over the grid page ---- */
+#m.m .m-prepop { background: var(--shade); z-index: 40; }
+#m.m .m-prepop-box { width: min(460px, 92%); height: min(716px, 100%); padding: 16px; background: var(--panel); color: var(--ink); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-prepop-head { padding-bottom: 12px; }
+#m.m .m-prepop-head b { font-size: 12px !important; letter-spacing: .18em !important; }
+#m.m .m-prepop-head .m-toggle, #m.m .m-rs-card .m-chead .m-toggle { min-width: 0; min-height: 28px; padding: 0 12px; background: none !important; border-color: var(--ink) !important; font-size: 10px !important; letter-spacing: .1em; }
+#m.m .m-presets-card { gap: 8px; padding: 0; }
+#m.m .m-psaves { grid-template-columns: minmax(0, 1.25fr) auto auto; gap: 6px; }
+#m.m .m-psaves .m-btn { min-height: 38px; padding: 0 14px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-psaves .m-pname { min-height: 38px; }
+#m.m .m-presets-card .m-chk { min-height: 24px; }
+#m.m .m-plist { margin: 4px 0 0; padding: 4px 6px 0 0; gap: 3px; border-top: var(--rule); }
+#m.m .m-plist li { gap: 2px; }
+#m.m .m-pgroup { padding: 8px 0 4px; font-size: var(--fs-xs) !important; }
+#m.m .m-pgroup small { margin-left: 1.2em; font-size: inherit; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
+#m.m .m-presets-card .m-note:empty { margin-top: -8px; }
+#m.m .m-presets-card .m-note:not(:empty) { margin: 0; color: var(--spot); letter-spacing: .08em; text-transform: uppercase; }
+#m.m .m-plist li.pending .m-pload, #m.m .m-rand .m-btn.pending { border-color: var(--spot) !important; color: var(--spot) !important; }
+#m.m .m-pload { min-height: 36px; padding: 0 12px; border-color: var(--trace) !important; letter-spacing: .06em; }
+#m.m .m-pload:hover { border-color: var(--ink) !important; }
+#m.m .m-pload b { font-size: 12px; font-weight: 600; }
+#m.m .m-pload small { font-size: var(--fs-xs); font-weight: 500; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+#m.m .m-plist li.cur .m-pload small { color: inherit; opacity: .8; }
+#m.m .m-plist li.cur .m-pload b { font-weight: 700; }
+/* (the star is drawn: an outline, filled once it's a favourite) */
+#m.m .m-pfav { --star: 17px; display: grid; place-items: center; min-width: 36px; min-height: 36px; padding: 0; font-size: 0 !important; line-height: 0; color: var(--muted); opacity: 1; background: none !important; border: 0 !important; }
+#m.m .m-pfav::before { content: ""; width: var(--star); height: var(--star); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' fill='none' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+#m.m .m-pfav[aria-pressed="true"] { color: var(--spot-hot); }
+#m.m .m-pfav[aria-pressed="true"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#m.m .m-pfav:hover { color: var(--ink); }
+#m.m .m-pfav[aria-pressed="true"]:hover { color: var(--spot); }
+/* (a saved one's delete sits before its star, so the stars keep one column) */
+#m.m .m-pdel { --x: 11px; order: 1; display: grid; place-items: center; min-width: 28px; min-height: 36px; padding: 0; font-size: 0 !important; line-height: 0; color: var(--muted) !important; background: none !important; border: 0 !important; }
+#m.m button.m-pdel::before { content: ""; width: var(--x); height: var(--x);
+  background: linear-gradient(45deg, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)),
+    linear-gradient(-45deg, transparent calc(50% - .8px), currentColor calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)); }
+#m.m .m-pfav { order: 2; }
+#m.m span.m-pdel { display: none; }
+#m.m button.m-pdel:hover { color: var(--red) !important; }
+#m.m .m-pio { gap: 6px; }
+#m.m .m-pio .m-btn { min-height: 34px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-foot { padding: 2px 0 0; font-size: var(--fs-xs); line-height: 1.6; letter-spacing: .04em; color: var(--muted); text-transform: none; }
+#m.m .m-foot a { color: var(--ink); font-weight: 600; }
+#m.m.dropping::before { inset: 14px; border: 2px dashed var(--spot); border-radius: 6px; background: var(--shade); color: var(--spot); font-size: var(--fs-l); font-weight: 700; letter-spacing: .16em; }
+
+/* ---- fx · master: each stage of the chain a card, its number in a square like a part's designator ---- */
+#m.m [data-m-panel="fx"] { row-gap: 10px; padding-top: 2px !important; }
+#m.m .m-fx-grp { margin: 6px 0 0; gap: 10px; align-items: center; font-size: var(--fs-s); }
+#m.m .m-fx-grp i { width: 20px; height: 20px; line-height: 18px; border: 1px solid var(--ink); border-radius: 2px; font-size: var(--fs-s); font-weight: 700; }
+#m.m .m-fx-grp b { font-weight: 700; letter-spacing: .16em; color: var(--ink); }
+#m.m .m-fx-grp span { color: var(--muted); font-size: var(--fs-s); letter-spacing: .03em; }
+#m.m [data-m-panel="fx"] > .m-card { padding: 16px 18px 18px; border: 1px solid var(--muted); border-radius: 4px; row-gap: 16px; }
+#m.m [data-m-panel="fx"] .m-fx-row:not(.m-fx-slot) { padding: 0; border: 0; row-gap: 16px; }
+#m.m [data-m-panel="fx"] .m-chead, #m.m [data-m-panel="fx"] .m-fxhead { gap: 16px; min-height: 30px; }
+#m.m .m-irpick { gap: 6px; }
+#m.m .m-irpick select { min-height: 30px; flex: 0 1 17em; }
+#m.m .m-irbtn { min-height: 30px; padding: 0 12px; font-size: 10px; letter-spacing: .1em; background: none !important; border-color: var(--ink) !important; }
+@media (min-width: 1000px) {
+  #m.m #m-duck { grid-template-columns: repeat(6, 92px) !important; justify-content: start; column-gap: 0 !important; }
+  #m.m #m-fx-ring { grid-template-columns: repeat(7, 92px) !important; column-gap: 0 !important; }
+  .win #m.m [data-m-panel="fx"] .m-fx-card > .m-fx-row:first-child > * { width: auto; }
+  #m.m [data-m-panel="fx"] .m-fxhead { justify-content: flex-start; }
+  #m.m [data-m-panel="fx"] .m-fxhead b { min-width: 92px; }
+  #m.m [data-m-panel="fx"] .m-irpick { flex: none; justify-content: flex-start; }
+  #m.m .m-duck-card .m-chead { justify-content: flex-start; }
+  #m.m .m-duck-card .m-gr { flex: none; }
+}
+
+/* ---- mix: a strip a sound: its name (lit as it hits), its reverb send and pan, then its level fader and meter ---- */
+#m.m .m-808-mixer { gap: 4px; padding: 0; }
+#m.m .m-808-strip { grid-template-rows: auto auto auto minmax(140px, 1fr); gap: 10px; justify-items: center; padding: 14px 2px 12px; border: 1px solid var(--trace); border-radius: 4px; --knob: 52px; }
+#m.m .m-808-strip .m-808-vname { font-size: 15px !important; }
+#m.m .m-808-strip .m-vf { width: 100%; }
+#m.m .m-808-strip .m-vf:not(.m-knob) { min-height: 0; align-self: stretch; }
+#m.m .m-808-strip .m-vf:not(.m-knob) .m-vtrack { flex: 1; height: auto; min-height: 100px; }
+#m.m .m-808-strip .m-vf.m-knob .m-vtrack { margin: 6px 0 4px; }
+#m.m .m-808-strip .m-g8-meter { --n: 28; }
+
+/* ---- the sheets that open over the screen (help, settings, user settings, the randomisers' settings, loop length,
+   the slot chooser): a board of their own, a silkscreen edge, the screen behind in shade ---- */
+#m.m .m-rs-card, #m.m .m-seq-card { padding: 16px; gap: 12px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 100vmax var(--shade), 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-rs-card .m-chead b { font-size: 12px !important; letter-spacing: .18em !important; }
+#m.m .m-rs-tabs { gap: 4px; }
+#m.m .m-rs-tabs .m-btn, #m.m .m-ch-list .m-btn, #m.m .m-looplens .m-btn { min-height: 32px; font-size: var(--fs-s) !important; letter-spacing: .08em; }
+#m.m .m-rs-rows, #m.m .m-ch-list, #m.m .m-help-text { border-top: var(--rule); }
+#m.m .m-rs-rows { gap: 8px; padding: 12px 6px 4px 0; }
+#m.m .m-rs-rows .m-seq-lenrow { grid-column: auto; grid-template-columns: 9.5em minmax(0, 1fr) 3.6em; font-size: var(--fs-s); }
+#m.m .m-rs-btns { gap: 6px; }
+#m.m .m-rs-btns .m-btn, #m.m .m-setpane > .m-btn, #m.m .m-midipane > .m-btn, #m.m .m-rush-btns .m-btn, #m.m .m-ccp .m-btn { min-height: 38px; font-size: var(--fs-s) !important; letter-spacing: .1em; }
+#m.m .m-setpane { gap: 6px; overflow-y: auto; padding-right: 6px; }
+#m.m .m-setpane .m-note { margin: 0 0 8px; font-size: var(--fs-s); line-height: 1.45; }
+#m.m .m-cccell { min-height: 48px; }
+#m.m .m-cccell small { font-size: var(--fs-xs); color: var(--muted); opacity: 1; }
+#m.m .m-help-text { padding: 12px 8px 4px 0; font-size: 12px; font-weight: 400; line-height: 1.55; letter-spacing: 0; color: var(--ink); }
+#m.m .m-help-text h3 { margin: 2px 0 10px; font-size: var(--fs-s); font-weight: 700; letter-spacing: .16em; color: var(--spot); }
+#m.m .m-help-text p, #m.m .m-help-text li { margin: 0 0 10px; }
+#m.m .m-help-text b { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; background: var(--pit); color: var(--ink); font-size: .88em; font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+#m.m .m-rushg .rg-lane, #m.m .m-rushg .rg-curve, #m.m .m-rushg .rg-now { stroke: var(--ink); }
+#m.m .m-rushg text { fill: var(--muted); }
+#m.m .m-rushg .rg-pt { fill: var(--pit); stroke: var(--spot); }
+#m.m .m-rushg .rg-pt.on { fill: var(--spot); }
+
+/* random sounds: the wait while the sixteen sounds' new hits are made. A small board over the screen in shade; its
+   progress is a row of thirty LEDs lit from the left (tr808.js t8RandomAll writes --m, how many), then how far it
+   is beside the key that hides it */
+#m.m .m-rndwait { background: var(--shade); }
+#m.m .m-rndwait-box { --p: 12px; width: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 16px; padding: 16px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 16px 50px rgba(0, 0, 0, .5); }
+#m.m .m-rndwait-box b { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--spot); }
+#m.m .m-rndwait-bar { --n: 30; --leds: 0 calc(var(--p) - 2px), transparent calc(var(--p) - 2px) var(--p); grid-column: 1 / -1; width: calc(var(--n) * var(--p) - 2px); height: calc(var(--p) - 4px); border: 0; border-radius: 0; background: repeating-linear-gradient(to right, var(--trace-2) var(--leds)); }
+#m.m .m-rndwait-bar i { --m: 0; width: max(0px, calc(var(--m) * var(--p) - 2px)) !important; background: repeating-linear-gradient(to right, var(--spot-hot) var(--leds)); transition: none; }
+#m.m .m-rndwait-txt { font-size: var(--fs-s); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#m.m .m-rndwait-stop { min-width: 72px; }
+
+/* ---- the small menus (options under the logo, a right click on a dial or a pattern key) ---- */
+#m.m .m-menu { gap: 2px; min-width: 200px; padding: 6px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+#m.m .m-menu .m-btn { min-height: 30px; padding: 0 10px; background: none !important; border-color: transparent !important; font-size: var(--fs-s) !important; font-weight: 500; letter-spacing: .08em; text-align: left; }
+#m.m .m-menu .m-btn:hover, #m.m .m-menu .m-btn:focus-visible { background: var(--spot) !important; border-color: var(--spot) !important; color: var(--on-spot) !important; outline: 0; }
+#m.m .m-menu-tempo { grid-template-columns: auto minmax(120px, 1fr) 5.2em; gap: 10px; margin-bottom: 4px; padding: 8px 10px 10px; border-bottom: var(--rule); font-size: var(--fs-s); font-weight: 600; letter-spacing: .1em; color: var(--muted); }
+#m.m .m-menu-tempo output { color: var(--ink); text-transform: uppercase; letter-spacing: .06em; }
+/* (its slider: a slot with a gold cap, like a slide pot on its side) */
+#m.m .m-menu-tempo input { height: 22px; accent-color: var(--spot); }
+#m.m .m-menu-tempo input::-webkit-slider-runnable-track { height: 6px; border: 1px solid var(--muted); border-radius: 3px; background: var(--pit); }
+#m.m .m-menu-tempo input::-webkit-slider-thumb { width: 12px; height: 22px; margin-top: -9px; border-radius: 2px; background: linear-gradient(90deg, var(--pit), var(--pit)) center / 2px 100% no-repeat, var(--spot); }
+#m.m .m-menu-tempo input::-moz-range-track { height: 4px; border: 1px solid var(--muted); border-radius: 3px; background: var(--pit); }
+#m.m .m-menu-tempo input::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 2px; background: linear-gradient(90deg, var(--pit), var(--pit)) center / 2px 100% no-repeat, var(--spot); }
+
+/* ---- the corner that resizes the laptop's window ---- */
+.win #m-grip { background: var(--line); opacity: .7; border-bottom-right-radius: 6px; }
+.win #m-grip:hover { opacity: 1; background: var(--ink); }
+
+/* ---- phones and tablets (html.fit): one page, the lanes on the left and the presets on the right, no tabs ---- */
+.fit #m.m { grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: 44px minmax(0, 1fr); padding: 12px 16px 14px; }
+.fit #m.m > .m-top { grid-area: 1 / 1; }
+.fit #m.m > .m-card.m-trans { grid-area: 1 / 2; }
+.fit #m.m .m-panel[data-m-panel="grid"] { grid-area: 2 / 1; margin: 0; border: 0 !important; border-radius: 0; }
+.fit #m.m .m-panel[data-m-panel="presets"] { grid-area: 2 / 2; margin: 0 0 0 4px; padding: 12px 14px !important; border: 1px solid var(--muted) !important; border-radius: 4px; }
+.fit #m.m .m-g8-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 36px; }
+.fit #m.m .m-g8-presets .m-toggle { min-height: 34px; font-size: 13px !important; }
+.fit #m.m .m-g8-lab { font-size: 13px !important; }
+.fit #m.m .m-g8-foot { flex-wrap: nowrap; font-size: 11.5px; }
+.fit #m.m .m-g8-foot .m-toggle { min-width: 36px; min-height: 36px; height: 36px; font-size: 11.5px !important; }
+.fit #m.m .m-psaves { grid-template-columns: 1fr 1fr; }
+.fit #m.m .m-psaves .m-pname { grid-column: 1 / -1; min-height: 44px; font-size: 13px; }
+.fit #m.m .m-psaves .m-btn { min-height: 46px; font-size: 13px !important; }
+.fit #m.m .m-psearch { min-height: 42px; font-size: 13px; }
+.fit #m.m .m-presets-card .m-chk { min-height: 34px; font-size: 12.5px; }
+.fit #m.m .m-chk i { width: 22px; height: 22px; }
+.fit #m.m .m-chk input:checked + i { background-size: 20px 20px; }
+.fit #m.m .m-plist { gap: 5px; }
+.fit #m.m .m-pload { min-height: 46px; padding: 0 14px; }
+.fit #m.m .m-pload b { font-size: 15px; }
+.fit #m.m .m-pload small { font-size: 11px; }
+.fit #m.m .m-pfav { --star: 21px; min-width: 46px; min-height: 46px; }
+.fit #m.m .m-pdel { --x: 15px; min-width: 40px; min-height: 46px; }
+.fit #m.m .m-pgroup { font-size: 11px !important; }
+.fit #m.m .m-rndbtn, .fit #m.m .m-undobtn { min-height: 34px; height: 34px; font-size: 11.5px !important; }
+.fit #m.m .m-menu .m-btn { min-height: 40px; font-size: 12.5px !important; }
+.fit #m.m .m-rndwait-box { --p: 16px; gap: 18px 20px; padding: 22px; }
+.fit #m.m .m-rndwait-box b { font-size: 15px; }
+.fit #m.m .m-rndwait-txt { font-size: 13px; }
+.fit #m.m .m-rndwait-stop { min-width: 96px; min-height: 46px; font-size: 13px !important; }
+/* held upright: the note to turn it sideways, on the board */
+.fit .m-turn { background: #06140f; }
+.fit .m-turn > div { border: 3px solid #e8eee6; border-radius: 16px; background: var(--board, #0e3b2e); color: #e8eee6; font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; }
+.fit .m-turn b { font-size: 92px; font-weight: 700; letter-spacing: .06em; }
+.fit .m-turn b::before { color: #d8b15a; }
+.fit .m-turn span { font-size: 48px; opacity: 1; color: #a9c0b2; letter-spacing: .04em; }
+.fit .m-turn button { font-size: 52px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0e3b2e; background: #d8b15a; border: 0; border-radius: 8px; padding: 18px 48px; }
+
+/* ---- a window under 1000 px wide (the narrow layout: pages along the bottom): smaller pads, a smaller dial ---- */
+@media (max-width: 999.98px) {
+  .m { --knob: 52px; --pad-0: 7px; --pad: 13px; --pad-acc: 15px; }
+  #m.m { padding: 10px 10px 12px; }
+  #m.m > .m-top { padding: 0 2px 8px; border-bottom: var(--rule); align-items: center; }
+  #m.m > .m-card.m-trans { border-bottom: var(--rule); align-items: center; }
+  #m.m > .m-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; border-top: var(--rule); }
+  #m.m > .m-tabs button { min-height: 44px; }
+  #m.m .m-gr { --n: 16; }
+  /* the x/y pads: a well with a gold pad to drag, their pickers fields like the rest */
+  #m.m .m-xy { border-color: var(--line); border-radius: 3px; background-color: var(--pit); box-shadow: none; }
+  #m.m .m-xy i { border-radius: 3px; background: var(--spot); box-shadow: 0 0 0 3px var(--pit), 0 0 0 4px var(--spot); }
+  #m.m .m-xy.held i { background: var(--spot-hot); }
+  #m.m .m-xyrow { font-size: var(--fs-s); font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+  #m.m .m-xyrow select { border-color: var(--line); background: var(--pit); font-weight: 500; letter-spacing: .08em; box-shadow: none; }
+  #m.m .m-xyrow select option { color: #111; background: #fff; }
+  #m.m .m-g8-grid { grid-template-columns: 26px 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr)) 0 0; grid-template-rows: 12px repeat(16, 20px); }
+  #m.m .m-g8-lab.right { display: none; }
+  #m.m .m-g8-led { width: 8px; height: 4px; }
+  #m.m .m-g8-side .m-808-v { --knob: 56px; grid-template-columns: minmax(0, 1fr) 130px; padding: 12px; }
+  #m.m .m-808-pset { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  #m.m .m-rand-card .m-rand .m-btn { font-size: var(--fs-xs) !important; letter-spacing: .02em; }
+}

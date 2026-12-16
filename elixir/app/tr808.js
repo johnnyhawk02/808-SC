@@ -215,13 +215,13 @@ const t8Cards = Object.fromEntries(T8_ORDER.map((id) => [id, []]));
 function t8Card(id, into) {
   const card = document.createElement('div');
   card.className = 'm-808-v';
-  card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button>`
+  card.innerHTML = `<div class="m-808-head"><button class="m-808-vname" type="button" title="${T8_NAME[id]}: tap to hear it">${id}</button><span class="m-808-vfull">${T8_NAME[id]}</span>`
     + '<span class="m-808-acts"><button class="m-808-rnd" type="button" title="New values for this sound\'s parts and its tone / decay / tuning knobs (level, accent and drive stay)">random</button>'
     + '<button class="m-808-fac" type="button" title="Back to a stock 808: every part at its schematic value, every knob at its default (level stays)">factory</button></span>'
     + '</div>' // (no engine keys: every sound plays the circuit since 0.16.0)
     + '<div class="m-808-set"></div>'
-    + '<span class="m-808-status"></span>'
-    + '<button class="m-808-revert" type="button" hidden title="Forget your hits and go back to the shipped ones (default knobs)">revert</button>';
+    + '<div class="m-808-foot"><span class="m-808-status"></span>'
+    + '<button class="m-808-revert" type="button" hidden title="Forget your hits and go back to the shipped ones (default knobs)">revert</button></div>';
   into.append(card);
   card.querySelector('.m-808-vname').addEventListener('click', () => t8Audition(id));
   card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => t8Engine(id, b.dataset.m, Number(b.dataset.d) || 0)));
@@ -316,7 +316,7 @@ async function t8RandomAll() {
       left++; sum += j.total ? j.done / j.total : 0;
     }
     const pc = ids.length ? Math.round(100 * sum / ids.length) : 100;
-    bar.style.width = `${pc}%`;
+    bar.style.width = `${pc}%`; bar.style.setProperty('--m', Math.floor(pc * 30 / 100 + 1e-6)); // (and as LEDs lit out of thirty: app/board.css)
     txt.textContent = left ? `${pc}% · ${ids.length - left} of ${ids.length} sounds ready` : 'done';
     if (!left) break;
     await t8Sleep(100);
@@ -336,6 +336,7 @@ function t8Draw() {
     const j = t8Jobs[id], c = t8Custom[id], st = card.querySelector('.m-808-status');
     card.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === t8Eng(id) && (!b.dataset.d || Number(b.dataset.d) === t8.syn[id])));
     card.querySelector('.m-808-revert').hidden = !c || !!j;
+    st.classList.toggle('own', !!c && !j); st.classList.toggle('busy', !!j && !j.error); // (its lamp: lit for your own hits, blinking while they are made)
     st.title = '';
     if (j) st.textContent = j.error ? 'failed' : j.total ? `${Math.round(100 * j.done / j.total)}%` : '…';
     else if (t8Missing.has(id) && !c) st.textContent = 'no hits';
@@ -356,7 +357,7 @@ document.querySelectorAll('#m-allmodels [data-all]').forEach((b) => b.addEventLi
 function t8ShowLoad(v) {
   const el = document.getElementById('m-cpu'); if (!el) return;
   const pc = Math.round(v * 100);
-  el.textContent = `cpu ${pc}%`;
+  el.lastElementChild.textContent = `${pc}%`; // (the readout's label, CPU, is its first child)
   el.classList.toggle('m-cpu-hot', pc >= 80);
 }
 M_PAGE_NAMES.t808 = '808';
@@ -369,27 +370,39 @@ if (!T8_PAGE) {
 }
 t8Draw();
 
-// ---- the background (options › background colour; the default a pale pink): any colour for the glass, kept in this browser. The ink follows
-// it: the panel's own hue near black on a light colour, near white on a dark one. The logo prints in multiply on a
-// light colour; on a dark one it is inverted and prints in screen, so it still reads as ink ----
-const T8_PANEL = '#f0dede', T8_PANEL_KEY = '808sc-panel';
+// ---- the board's colour (options › board colour; the default a solder-mask green): any colour for the board, kept in
+// this browser. The silkscreen (the type and outlines) follows it, near white on a dark board and near black on a light
+// one, and the traces, lines and wells are the board's colour pulled toward the silkscreen or the dark. The default sets
+// nothing here, so the stylesheet's own colours show (app/board.css). The logo prints in the silkscreen's colour ----
+const T8_PANEL = '#0e3b2e', T8_PANEL_KEY = '808sc-board', T8_SPOT = '#d8b15a', T8_SPOT_KEY = '808sc-pad';
+const T8_BOARD_VARS = ['--panel', '--pit', '--ink', '--muted', '--line', '--trace', '--trace-2', '--trace-hi', '--ring-hi', '--tint', '--tint-2', '--ghost', '--rule', '--glow', '--shade'];
+const t8Rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const t8Lum = (rgb) => { const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]); };
 function t8Panel(hex, keep = true) {
   const h = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.toLowerCase() : T8_PANEL;
-  const rgb = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const dark = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]) < 0.18;
-  const k = dark ? rgb.map((c) => Math.round(255 - (255 - c) * 0.12)) : rgb.map((c) => Math.round(c * 0.11));
-  const ink = `rgb(${k.join(', ')})`, a = (x) => `rgba(${k.join(', ')}, ${x})`, s = $('m').style;
-  s.setProperty('--panel', h); s.setProperty('--glow', rgb.join(', '));
-  s.setProperty('--ink', ink); s.setProperty('--led', ink); s.setProperty('--muted', a(0.66));
-  s.setProperty('--tint', a(0.07)); s.setProperty('--tint-2', a(0.12)); s.setProperty('--ghost', a(0.12)); s.setProperty('--rule', `1px solid ${a(0.34)}`);
-  $('m').classList.toggle('m-dark', dark);
+  const rgb = t8Rgb(h), dark = t8Lum(rgb) < 0.18, s = $('m').style;
+  if (h === T8_PANEL) for (const v of T8_BOARD_VARS) s.removeProperty(v);
+  else {
+    const silk = dark ? rgb.map((c) => Math.round(255 - (255 - c) * 0.1)) : rgb.map((c) => Math.round(c * 0.11));
+    const mix = (t) => `rgb(${rgb.map((c, i) => Math.round(c + (silk[i] - c) * t)).join(', ')})`, a = (x) => `rgba(${silk.join(', ')}, ${x})`;
+    s.setProperty('--panel', h); s.setProperty('--glow', rgb.join(', '));
+    s.setProperty('--pit', dark ? `rgb(${rgb.map((c) => Math.round(c * 0.78)).join(', ')})` : mix(0.07));
+    s.setProperty('--shade', dark ? `rgba(${rgb.map((c) => Math.round(c * 0.3)).join(', ')}, .72)` : `rgba(${silk.join(', ')}, .5)`);
+    s.setProperty('--ink', mix(1)); s.setProperty('--muted', mix(0.7));
+    s.setProperty('--line', mix(0.45)); s.setProperty('--trace', mix(0.27)); s.setProperty('--trace-2', mix(0.13));
+    s.setProperty('--trace-hi', mix(0.36)); s.setProperty('--ring-hi', mix(0.45));
+    s.setProperty('--tint', a(0.07)); s.setProperty('--tint-2', a(0.12)); s.setProperty('--ghost', a(0.12)); s.setProperty('--rule', `1px solid ${mix(0.27)}`);
+  }
+  $('m').classList.toggle('m-dark', dark); t8SpotHot();
+  // (the page round the board on a phone, and the browser's own bars, in the board's colour too)
+  if (h === T8_PANEL) document.documentElement.style.removeProperty('--board'); else document.documentElement.style.setProperty('--board', h);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', h);
   $('m-panel-pick').value = h;
   if (keep) try { if (h === T8_PANEL) localStorage.removeItem(T8_PANEL_KEY); else localStorage.setItem(T8_PANEL_KEY, h); } catch {}
 }
 {
   const pick = document.createElement('input');
-  pick.type = 'color'; pick.id = 'm-panel-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Background colour'); pick.tabIndex = -1;
+  pick.type = 'color'; pick.id = 'm-panel-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Board colour'); pick.tabIndex = -1;
   $('m-opts').after(pick);
   pick.addEventListener('input', () => t8Panel(pick.value));
   let saved = null; try { saved = localStorage.getItem(T8_PANEL_KEY); } catch {}
@@ -397,25 +410,27 @@ function t8Panel(hex, keep = true) {
   $('m-set-panel').addEventListener('click', () => pick.click());
   $('m-set-panel-pink').addEventListener('click', () => t8Panel(T8_PANEL));
 }
-// ---- the spot colour (options › spot colour): one colour for what is on or lit (pressed buttons, the page tab, play,
-// the model switches' thumbs; the grid's notes stay in the ink), a hot red by default, kept in this browser. The text on it
-// is black or white, whichever reads ----
-const T8_SPOT = '#fb2504', T8_SPOT_KEY = '808sc-spot';
+// ---- the pads' colour (options › pad colour): one colour for what is on or lit (the grid's notes, pressed keys, the
+// page tab, play, the knobs' rotors), gold by default, kept in this browser. Its lit shade (the step playing, the
+// knobs' lit ticks, the meters) is the same colour pulled toward white on a dark board and toward black on a light
+// one, so it stands out on either, and what is printed on a pad is dark or white, whichever reads ----
+function t8SpotHot() {
+  const s = $('m').style, dark = $('m').classList.contains('m-dark'), hex = $('m-spot-pick')?.value || T8_SPOT;
+  if (hex === T8_SPOT && dark) { s.removeProperty('--spot-hot'); return; } // (the stylesheet's own lit gold)
+  s.setProperty('--spot-hot', `rgb(${t8Rgb(hex).map((c) => Math.round(dark ? c + (255 - c) * 0.55 : c * 0.62)).join(', ')})`);
+}
 function t8Spot(hex, keep = true) {
   const s = $('m').style;
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = T8_SPOT;
-  {
-    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-    const L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
-    s.setProperty('--spot', hex.toLowerCase()); s.setProperty('--on-spot', L > 0.3 ? '#111' : '#fff');
-  }
-  $('m-spot-pick').value = hex.toLowerCase();
-  if (keep) try { if (hex.toLowerCase() !== T8_SPOT) localStorage.setItem(T8_SPOT_KEY, hex.toLowerCase()); else localStorage.removeItem(T8_SPOT_KEY); } catch {}
+  hex = hex.toLowerCase();
+  if (hex === T8_SPOT) for (const v of ['--spot', '--on-spot']) s.removeProperty(v);
+  else { s.setProperty('--spot', hex); s.setProperty('--on-spot', t8Lum(t8Rgb(hex)) > 0.3 ? '#111' : '#fff'); }
+  $('m-spot-pick').value = hex; t8SpotHot();
+  if (keep) try { if (hex !== T8_SPOT) localStorage.setItem(T8_SPOT_KEY, hex); else localStorage.removeItem(T8_SPOT_KEY); } catch {}
 }
 {
   const pick = document.createElement('input');
-  pick.type = 'color'; pick.id = 'm-spot-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Spot colour'); pick.tabIndex = -1;
+  pick.type = 'color'; pick.id = 'm-spot-pick'; pick.className = 'm-panel-pick'; pick.setAttribute('aria-label', 'Pad colour'); pick.tabIndex = -1;
   $('m-opts').after(pick);
   pick.addEventListener('input', () => t8Spot(pick.value));
   let saved = null; try { saved = localStorage.getItem(T8_SPOT_KEY); } catch {}
@@ -429,7 +444,13 @@ function t8Spot(hex, keep = true) {
 $('m-title').addEventListener('click', (e) => { if (mWide.matches) { e.stopPropagation(); $('m-opts').click(); } });
 {
   const card = document.querySelector('.m-rand-card'), key = $('m-rnd-open');
-  const show = (on) => { $('m').classList.toggle('m-rnd-open', on); key.setAttribute('aria-pressed', on); key.setAttribute('aria-expanded', on); };
+  // (the pop-up hangs under the key, its left edge on the key's, wherever the title line has put the key)
+  const place = () => {
+    card.style.left = card.style.top = '0px';
+    const c = card.getBoundingClientRect(), k = key.getBoundingClientRect(), z = mWinZoom();
+    card.style.left = `${Math.round((k.left - c.left) / z)}px`; card.style.top = `${Math.round((k.bottom - c.top) / z) + 6}px`;
+  };
+  const show = (on) => { $('m').classList.toggle('m-rnd-open', on); key.setAttribute('aria-pressed', on); key.setAttribute('aria-expanded', on); if (on) place(); };
   key.addEventListener('click', (e) => { e.stopPropagation(); show(!$('m').classList.contains('m-rnd-open')); });
   addEventListener('pointerdown', (e) => { if ($('m').classList.contains('m-rnd-open') && !card.contains(e.target) && !key.contains(e.target)) show(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });

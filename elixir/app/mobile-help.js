@@ -3,15 +3,16 @@ const HELP = [
   ['start', 'getting started', `<p>808 SC is a drum machine playing the sixteen TR-808 sounds, each one as a circuit simulation, played from hits it renders in advance. Three steps to a beat:</p>
 <ol><li>Press <b>play</b> (or space).</li><li>Press <b>everything</b> until you like what you hear: each press is a new beat, effects and mix.</li>
 <li>Paint steps on the <b>grid</b>, turn a sound's knobs, or press <b>pattern</b>, <b>random fx</b> or <b>alter fx</b> to change one part. <b>undo</b> takes back the last one.</li></ol>
-<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the CPU readout, then <b>play</b> and <b>rec</b>. Under it, one page at a time: <b>grid</b>, <b>fx · master</b>, <b>mix</b> and <b>prst</b>. The generator has no page of its own: it opens over the grid while it plays.</p>
-<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>prst</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
+<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the page tabs (<b>grid</b>, <b>fx · master</b> and <b>mix</b>), the CPU readout, then <b>play</b> and <b>rec</b>. Under it, the page picked. The presets open from the <b>preset</b> button under the grid.</p>
+<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>preset</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
 <p>(In a window under 1000 px wide it becomes the narrow layout: pages along the bottom, with the perform knobs on their own page.)</p>`],
   ['sounds', 'the sound', `<p>Every sound is the circuit:</p>
 <ul><li>the 808's schematic simulated part by part, sample by sample. Live it's heavy (a busy pattern can need most of a CPU core), so it plays hits it rendered in advance, at almost no CPU. Level, snap and accent stay live; while you turn the other knobs the sound plays on the circuit so you hear them, and when you move on to another sound or page it renders fresh hits at those settings by itself, then goes back to its hits. It records one hit (plus an accented one) by default; <b>cached hits per sound</b> in the options menu (or settings) records 4, 8 or 16 for more variety, and re-records the sounds you've edited. A reload part-way through an edit still caches that sound.</li>
 </ul>
-<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns dark at 80%.</p>`],
+<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns red at 80%.</p>`],
   ['grid', 'grid: patterns and sounds', `<p>Eight patterns (the <b>1</b> to <b>8</b> buttons, or keys 1 to 8), each a lane for each of the sixteen sounds, sixteen steps a bar and up to four bars.</p>
 <ul><li>Press a step and drag across others to paint: starting on an empty step puts notes on, on a full one takes them off. With cmd (ctrl) held it puts accents on or takes them off.</li>
+<li>A lane is a trace with a pad for each step: an empty ring is off, a gold ring is a note and a solid gold pad an accent; the square pads are each beat's first step. The LED over the lanes and the outline show the step playing.</li>
 <li>The bar buttons under the grid show each bar; <b>−</b> takes the last bar off and <b>+</b> adds a copy of the one shown. <b>◀</b> and <b>▶</b> move the whole pattern a step earlier or later.</li>
 <li><b>generator</b> opens the generator over the grid and plays its pattern instead (it covers the steps; <b>insert into pattern</b> writes what it plays into the pattern picked); your first edit makes it a pattern of your own.</li>
 <li>Right-click a pattern's number to record into it: from the next bar what you hear is written into it until you press it again.</li>
@@ -35,10 +36,10 @@ const HELP = [
 <li><b>1</b> to <b>8</b> pick the grid's pattern; <b>cmd</b> (or <b>ctrl</b>) + <b>c</b> copies the pattern, <b>cmd</b> + <b>v</b> pastes it over the one picked.</li>
 <li><b>o</b> presets, <b>/</b> search presets, <b>?</b> help. <b>esc</b> closes whatever is open.</li>
 <li>Click a knob or fader, then the arrow keys step it. Scroll on one with the mouse wheel or trackpad to turn it.</li>
-<li>Right-click a knob or fader for its step sequencer and reset. Double-click one to reset it.</li></ul>`],
+<li>Right-click a knob or fader to reset it (in the narrow layout, for its step sequencer too). Double-click one to reset it.</li></ul>`],
   ['more', 'more', `<ul><li>On a laptop the app is a window of fixed 16:10 shape: drag the small triangle in its bottom right corner to make it smaller or larger, and double click the triangle to fill the browser window again.</li>
 <li>The options menu (click the logo) holds randomise on next bar, assign knobs, the bass drum at the top of the grid, reset sound, and:</li>
-<li><b>background colour</b>: any colour for the panel, kept in this browser; the ink and the logo follow it (<b>background back to default</b> undoes it). <b>spot colour</b>: one colour for what is on or lit (pressed buttons, the page tab, play, the model keys; the grid's notes stay in the ink); red by default; <b>spot back to default</b> undoes a change.</li>
+<li><b>board colour</b>: any colour for the circuit board, kept in this browser; the lettering, the lines and the logo follow it (<b>board back to green</b> undoes it). <b>pad colour</b>: one colour for what is on or lit (the grid's notes, pressed keys, the page tab, play, the knobs); gold by default; <b>pads back to gold</b> undoes a change.</li>
 <li><b>settings</b>: copy the knob assignments or your presets, export or clear presets.</li><li><b>tempo</b>: the slider at the top of the options menu (double-click it for 118).</li>
 <li><b>user settings</b>: <b>midi</b>, which CC moves each knob; <b>seq</b>, whether step sequencers follow the groove.</li>
 <li>Install it as an app from your browser's menu; it works offline.</li>

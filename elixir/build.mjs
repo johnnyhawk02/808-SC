@@ -24,7 +24,8 @@ const PRESET_V = Number(/const PRESET_V = (\d+);/.exec(read('app/presets.js'))[1
 for (const p of presets) if (p.song && (typeof p.song.rush !== 'number' || !p.song.rushSet)) throw new Error(`presets/: ${p.name} has no song.rush and song.rushSet`);
 for (const p of presets) if (p.v !== PRESET_V) throw new Error(`presets/: ${p.name} is format v${p.v || 1}, the page reads v${PRESET_V}`);
 
-// the page's own code: app/style.css, the audio thread (app/player.js) and the app's files, run in this
+// the page's own code: its styles (app/style.css, mobile.css and tr808.css, then app/board.css, the Board look, over
+// them), the audio thread (app/player.js) and the app's files, run in this
 // order as one classic script (each file sees the ones before it)
 const APP = ['kit', 'audio', 'groove-types', 'perform-state', 'sound', 'randomise', 'steps', 'presets', 'midi', 'preset-manager', 'recorder',
   'grooves', 'styles', 'mixer', 'fx', 'master', 'perform-knobs', 'rush-set', 'pc4', 'main',
@@ -32,7 +33,7 @@ const APP = ['kit', 'audio', 'groove-types', 'perform-state', 'sound', 'randomis
 const app = APP.map((f) => read(`app/${f}.js`)).join('');
 
 const page = read('index.src.html')
-  .replace('/*@CSS@*/\n', () => read('app/style.css') + read('app/mobile.css') + read('app/tr808.css'))
+  .replace('/*@CSS@*/\n', () => read('app/style.css') + read('app/mobile.css') + read('app/tr808.css') + read('app/board.css'))
   .replace('/*@PLAYER@*/\n', () => read('app/player.js'))
   .replace('/*@APP@*/\n', () => app)
   .replace('/*@ENGINE@*/', () => bundle.replace(/<\/script/gi, '<\\/script'))

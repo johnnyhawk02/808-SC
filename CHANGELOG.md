@@ -3,6 +3,28 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.38.0
+
+- A new look, the Board: the screen is a green circuit board with white silkscreen lettering (JetBrains Mono) and gold
+  pads. The layout and every control are where they were, except the page tabs (grid, fx · master, mix), which move
+  up into the title line between UNDO and the CPU readout.
+- Grid: each lane is a trace with a pad a step: an empty ring is off, a gold ring a note, a solid gold pad an accent,
+  and the pads on each beat's first step are square. A row of LEDs runs over the lanes; the step playing lights its
+  LED red, gets an outline round its column and its pads turn bright. The picked sound's trace is brighter.
+- Sound card: gold dials with a ring of eleven ticks that light up to the value (pan lights from the middle), the
+  schematic parts as square trimmers with a mark at the stock value, the level as a slide fader, and a level meter of
+  LEDs that light whole, the top ones red. The sound's full name sits beside its short one, and a lamp by the status
+  line shows your own hits (lit) or hits being made (blinking). The mix page has the same faders, with meters now.
+- Presets: favourites are drawn stars, a saved preset's delete sits before its star so the stars keep one column, and
+  an empty "mine" says so in small print beside the heading.
+- The randomisers' pop-up hangs under the RND key wherever the key is, and its items lose their "rnd" tags. The
+  sidechain meter is thirty LEDs, and so is the progress bar of "random sounds".
+- options › board colour and pad colour replace background colour and spot colour: any colour for the board (the
+  lettering, lines and logo follow it) and one for what is on or lit (gold by default). On a light board the lit shade
+  goes darker instead of lighter. Colours saved for the old look are not carried over.
+- Right-clicking a knob in the laptop layout no longer offers a step sequencer that could not open there.
+- The help page, the turn-it-sideways note and the installed app's colours match the board.
+
 ## 0.37.0
 
 - "random sounds" makes all sixteen sounds at once again: it stops the beat first, shows a progress bar over the page

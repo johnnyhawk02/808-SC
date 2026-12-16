@@ -20,7 +20,12 @@ function mDrawPresets() {
   mOverDraw();
   const list = $('m-plist'), cur = mPending ? mPlayingPreset : kitList[Number($('kit').value)];
   list.innerHTML = '';
-  const group = (t) => { const li = document.createElement('li'); li.className = 'm-pgroup'; li.textContent = t; list.append(li); };
+  // (a group's heading, and beside it a note where the group has nothing to list)
+  const group = (t, note = '') => {
+    const li = document.createElement('li'); li.className = 'm-pgroup'; li.textContent = t;
+    if (note) { const s = document.createElement('small'); s.textContent = note; li.append(s); }
+    list.append(li);
+  };
   const row = (k) => {
     const li = document.createElement('li'); li.classList.toggle('cur', k === cur); li.classList.toggle('pending', k === mPending);
     li.innerHTML = '<button class="m-pload" type="button"><b></b><small></small></button>';
@@ -65,7 +70,7 @@ function mDrawPresets() {
   const mine = kitList.filter((k) => k.saved && !mFavs.has(k.name));
   // (an empty group is one line, its heading and why, so it doesn't push the list down)
   if (mine.length) { group('mine'); mine.slice().reverse().forEach(row); }
-  else group(favs.some((k) => k.saved) ? 'mine: all starred' : 'mine: none yet, save makes one');
+  else group('mine', favs.some((k) => k.saved) ? 'all starred' : 'none yet, save makes one');
   group('built in');
   kitList.filter((k) => k.builtin && !mFavs.has(k.name)).forEach(row);
 }

@@ -39,7 +39,8 @@ const mDkSet = duckVu.set;
 duckVu.set = (db) => {
   mDkSet(db);
   const d = Math.max(0, Math.min(20, db || 0));
-  $('m-dk').style.width = (Math.log1p(d) / Math.log1p(20) * 100).toFixed(1) + '%'; $('m-dk-out').textContent = `${d.toFixed(1)} dB`;
+  // (the meter: how many of thirty LEDs are lit, app/board.css .m-gr)
+  $('m-dk').style.setProperty('--m', Math.ceil(Math.log1p(d) / Math.log1p(20) * 30 - 1e-6)); $('m-dk-out').textContent = `${d.toFixed(1)} dB`;
 };
 
 // ---- randomisers ----

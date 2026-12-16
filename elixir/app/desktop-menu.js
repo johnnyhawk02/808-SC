@@ -1,6 +1,6 @@
-// ---- the mouse (laptop): right-click a fader or knob for a small menu (its step sequencer, back to its default, and on
-// the perf page what it does), and double-click one to put it back to its default. The phone's long hold and double
-// tap on the name still work ----
+// ---- the mouse (laptop): right-click a fader or knob for a small menu (back to its default, on the perf page what it
+// does, and in the narrow layout its step sequencer), and double-click one to put it back to its default. The phone's
+// long hold and double tap on the name still work ----
 const mFdOf = (el) => mFaders.find((f) => f.el === el);
 function mReset(fd) {
   if (fd.dflt === undefined) return;
@@ -26,10 +26,11 @@ function mMenu(e, items) {
 $('m').addEventListener('contextmenu', (e) => {
   const el = e.target.closest('.m-vf'), fd = el && mFdOf(el); if (!fd) return;
   e.preventDefault();
-  const items = [[fd.seq && fd.seq.on ? 'edit step sequencer' : 'step sequencer', () => mSeqOpen(fd)]];
+  // (the step sequencer's sheet only shows in the narrow layout, so only there is it offered)
+  const items = mWide.matches ? [] : [[fd.seq && fd.seq.on ? 'edit step sequencer' : 'step sequencer', () => mSeqOpen(fd)]];
   if (fd.dflt !== undefined) items.push(['reset to default', () => mReset(fd)]);
   if (el.dataset.slot) items.push(['assign…', () => mChooser(Number(el.dataset.slot))]);
-  mMenu(e, items);
+  if (items.length) mMenu(e, items);
 });
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#m-menu')) mMenuClose(); }, { capture: true });
 $('m').addEventListener('dblclick', (e) => {
@@ -48,10 +49,10 @@ $('m-opts').addEventListener('click', (e) => {
     ['reset sound (plain 808, patterns kept)', () => t8ResetSound()],
     [`cached hits per sound: ${t8Hits} (click for ${T8_HITS_OPTS[(T8_HITS_OPTS.indexOf(t8Hits) + 1) % T8_HITS_OPTS.length]})`,
       () => t8SetHits(T8_HITS_OPTS[(T8_HITS_OPTS.indexOf(t8Hits) + 1) % T8_HITS_OPTS.length])],
-    ['background colour…', () => $('m-panel-pick').click()],
-    ...($('m-panel-pick').value !== T8_PANEL ? [['background back to default', () => t8Panel(T8_PANEL)]] : []),
-    ['spot colour…', () => $('m-spot-pick').click()],
-    ...($('m-spot-pick').value !== T8_SPOT ? [['spot back to default', () => t8Spot(T8_SPOT)]] : []),
+    ['board colour…', () => $('m-panel-pick').click()],
+    ...($('m-panel-pick').value !== T8_PANEL ? [['board back to green', () => t8Panel(T8_PANEL)]] : []),
+    ['pad colour…', () => $('m-spot-pick').click()],
+    ...($('m-spot-pick').value !== T8_SPOT ? [['pads back to gold', () => t8Spot(T8_SPOT)]] : []),
     ['settings', () => $('m-set-open').click()], ['user settings', () => $('m-user-open').click()], ['help', () => $('m-help-open').click()],
     // (install app, while the browser offers it; its button under the presets is the phone's)
     ...(mInstallEv ? [['install app', () => $('m-install').click()]] : [])]);

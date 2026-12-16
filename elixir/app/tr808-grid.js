@@ -71,7 +71,10 @@ function g8Take() {
   if (g8.mode === 'lanes') return;
   g8.lanes = g8FromTracks(); g8.lens[g8.cur] = 1; g8.mode = 'lanes';
 }
-const g8Cells = {}, g8Labs = {}, g8LabsR = {};
+const g8Cells = {}, g8Labs = {}, g8LabsR = {}, g8Leds = [], g8Head = document.createElement('i');
+// (the grid's columns: a name, then the four beats of four steps with a gap before each and after the last, then the
+// name again: 23 tracks, app/board.css .m-g8-grid; step s sits in column g8Col(s))
+const g8Col = (s) => String(3 + s + (s >> 2)), G8_COL_R = '23';
 {
   const box = $('m-grid');
   for (const id of G8_IDS) {
@@ -82,7 +85,7 @@ const g8Cells = {}, g8Labs = {}, g8LabsR = {};
     g8Cells[id] = [];
     for (let s = 0; s < 16; s++) {
       const c = document.createElement('button');
-      c.type = 'button'; c.className = 'm-g8-cell' + (s % 4 === 0 ? ' beat' : '');
+      c.type = 'button'; c.className = 'm-g8-cell' + (s % 4 === 0 ? ' beat' : s % 4 === 3 ? ' end' : '');
       c.dataset.id = id; c.dataset.s = s;
       // (a click from the keyboard: the same as a tap)
       c.addEventListener('click', (e) => { if (e.detail === 0) { g8PaintStart(c, e); g8PaintEnd(); } });
@@ -90,11 +93,21 @@ const g8Cells = {}, g8Labs = {}, g8LabsR = {};
       box.append(c); g8Cells[id].push(c);
     }
   }
-  // the names again on the right (after the lanes, so the beat-gap rules' child counts stay as they are)
+  // the names again on the right
   for (const id of G8_IDS) {
     const lab = g8Labs[id].cloneNode(true); lab.classList.add('right'); lab.addEventListener('click', () => g8Select(id));
     box.append(lab); g8LabsR[id] = lab;
   }
+  // the row of step LEDs over the lanes (the one on the step playing lit) and the playhead: an outline round the
+  // column playing. Both after the lanes too, and neither takes a click
+  for (let s = 0; s < 16; s++) {
+    const led = document.createElement('i');
+    led.className = 'm-g8-led' + (s % 4 === 0 ? ' beat' : ''); led.setAttribute('aria-hidden', 'true');
+    led.style.gridRow = '1'; led.style.gridColumn = g8Col(s);
+    box.append(led); g8Leds.push(led);
+  }
+  g8Head.className = 'm-g8-head'; g8Head.setAttribute('aria-hidden', 'true'); g8Head.hidden = true;
+  box.append(g8Head);
   for (let i = 0; i < G8_N; i++) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'm-toggle'; b.textContent = String(i + 1); b.title = `pattern ${i + 1} (key ${i + 1})`;
@@ -231,10 +244,10 @@ new MutationObserver(() => g8Unauto()).observe($('m'), { attributes: true, attri
 // options menu, the kick at the top
 function g8Order() {
   G8_IDS.forEach((id, i) => {
-    const row = String(g8.bdTop ? i + 1 : G8_IDS.length - i);
+    const row = String((g8.bdTop ? i + 1 : G8_IDS.length - i) + 1); // (row 1 is the step LEDs)
     g8Labs[id].style.gridRow = row; g8Labs[id].style.gridColumn = '1';
-    g8LabsR[id].style.gridRow = row; g8LabsR[id].style.gridColumn = '18';
-    g8Cells[id].forEach((c, s) => { c.style.gridRow = row; c.style.gridColumn = String(s + 2); });
+    g8LabsR[id].style.gridRow = row; g8LabsR[id].style.gridColumn = G8_COL_R;
+    g8Cells[id].forEach((c, s) => { c.style.gridRow = row; c.style.gridColumn = g8Col(s); });
   });
 }
 function g8SetBdTop(on) { g8.bdTop = on; g8Save(); g8Order(); }
@@ -279,9 +292,15 @@ function g8Draw() {
     g8Cells[id].forEach((c, s) => {
       const on = !!L[id].on[p0 + s], acc = on && !!L[id].acc[p0 + s];
       c.classList.toggle('on', on); c.classList.toggle('acc', acc); c.classList.toggle('now', s === g8Now && g8PlayPage === g8.page);
+      c.classList.toggle('picked', id === g8.sel); // (the picked sound's lane: a brighter trace)
       c.setAttribute('aria-label', `${T8_NAME[id]} step ${p0 + s + 1}${on ? acc ? ', accent' : ', on' : ''}`);
     });
   }
+  // (the step LEDs and the playhead's outline: on the bar shown while it is the one playing)
+  const here = g8Now >= 0 && g8PlayPage === g8.page;
+  g8Leds.forEach((l, s) => l.classList.toggle('now', here && s === g8Now));
+  g8Head.hidden = !here;
+  if (here) g8Head.style.gridColumn = g8Col(g8Now);
   [...$('m-g8-presets').children].forEach((b, i) => { b.setAttribute('aria-pressed', lanes && i === g8.cur);
     b.textContent = g8.rec === i ? 'STOP' : String(i + 1); b.classList.toggle('rec', g8.rec === i); b.classList.toggle('used', G8_IDS.some((id) => g8.pats[i][id].on.some((v, k) => v && k < g8.lens[i] * 16))); });
   [...$('m-g8-bars').children].forEach((b, i) => {
@@ -292,7 +311,7 @@ function g8Draw() {
   $('m-g8-more').disabled = !lanes || n >= 4;
   g8PreName();
   g8Over(!lanes);
-  $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records from the next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
+  $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
 }
 // the playhead, and redraws when the generator changes the pattern
 const g8Mark = markStep;

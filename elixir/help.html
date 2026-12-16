@@ -4,46 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>808 SC help</title>
-<meta name="theme-color" content="#a7b58c">
+<meta name="theme-color" content="#0e3b2e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <style>
-  :root { --panel: #a7b58c; --ink: #17200e; --muted: rgba(23, 32, 14, .68); --line: rgba(23, 32, 14, .22); }
+  /* the app's look (app/board.css): a green circuit board, silkscreen type, gold for the headings */
+  :root { --panel: #0e3b2e; --pit: #0a2e24; --ink: #e8eee6; --muted: #a9c0b2; --line: #5e9981; --trace: #2f7a5f; --spot: #d8b15a; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #1d2216; color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", system-ui, Roboto, Arial, sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 16px; }
-  .lcd { background: var(--panel); border-radius: 10px; padding: 18px 18px 8px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, .35); }
-  h1 { margin: 0 0 4px; font-size: 1.5rem; letter-spacing: -.01em; }
-  h2 { margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .95rem; letter-spacing: .06em; text-transform: uppercase; }
-  p, li { margin: 0 0 8px; }
-  ul { padding-left: 20px; margin: 0 0 8px; }
-  b { font-weight: 400; text-transform: uppercase; background: var(--ink); color: var(--panel); padding: 0 4px; border-radius: 2px; }
+  body { margin: 0; background: #06140f; color: var(--ink); font: 400 13px/1.6 "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; -webkit-font-smoothing: antialiased; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .board { background: var(--panel); border-radius: 6px; padding: 22px 22px 10px; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: .04em; }
+  h1 small { margin-left: .6em; font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
+  h2 { margin: 26px 0 10px; padding-top: 14px; border-top: 1px solid var(--trace); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--spot); }
+  p, li { margin: 0 0 10px; }
+  ul, ol { padding-left: 22px; margin: 0 0 10px; }
+  b { padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; background: var(--pit); font-size: .88em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
   .lead { color: var(--muted); }
   a { color: var(--ink); }
-  .back { display: inline-block; margin: 16px 0 6px; font-size: 1.2rem; }
+  a:hover { color: var(--spot); }
+  .back { display: inline-block; margin: 18px 0 12px; padding: 8px 14px; border: 1px solid var(--spot); border-radius: 3px; color: var(--spot); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; text-decoration: none; }
+  .back:hover { border-color: var(--ink); color: var(--ink); }
 </style>
 </head>
 <body>
 <main>
-<div class="lcd">
-  <h1>808 SC <small>v<!--v-->0.37.0<!--/v--></small></h1>
+<div class="board">
+  <h1>808 SC <small>v<!--v-->0.38.0<!--/v--></small></h1>
   <p class="lead">The sixteen TR-808 sounds as circuit simulations, with a pattern grid, a generator, effects and a mixer. The same help is in the app: options › help, or press ?.</p>
 
   <h2>getting started</h2>
   <p>808 SC is a drum machine playing the sixteen TR-808 sounds, each one as a circuit simulation, played from hits it renders in advance. Three steps to a beat:</p>
 <ol><li>Press <b>play</b> (or space).</li><li>Press <b>everything</b> until you like what you hear: each press is a new beat, effects and mix.</li>
 <li>Paint steps on the <b>grid</b>, turn a sound's knobs, or press <b>pattern</b>, <b>random fx</b> or <b>alter fx</b> to change one part. <b>undo</b> takes back the last one.</li></ol>
-<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the CPU readout, then <b>play</b> and <b>rec</b>. Under it, one page at a time: <b>grid</b>, <b>fx · master</b>, <b>mix</b> and <b>prst</b>. The generator has no page of its own: it opens over the grid while it plays.</p>
-<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>prst</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
+<p>The screen: the title line has the logo (click it for the options menu), <b>rnd</b> (the randomise buttons, in a pop-up), <b>undo</b>, the page tabs (<b>grid</b>, <b>fx · master</b> and <b>mix</b>), the CPU readout, then <b>play</b> and <b>rec</b>. Under it, the page picked. The presets open from the <b>preset</b> button under the grid.</p>
+<p>Drag a knob or fader up or down, or scroll on it; double-click to reset it. When you like the sound, <b>preset</b> › <b>save new</b>. <b>rec</b> records a WAV.</p>
 <p>(In a window under 1000 px wide it becomes the narrow layout: pages along the bottom, with the perform knobs on their own page.)</p>
 
   <h2>the sound</h2>
   <p>Every sound is the circuit:</p>
 <ul><li>the 808's schematic simulated part by part, sample by sample. Live it's heavy (a busy pattern can need most of a CPU core), so it plays hits it rendered in advance, at almost no CPU. Level, snap and accent stay live; while you turn the other knobs the sound plays on the circuit so you hear them, and when you move on to another sound or page it renders fresh hits at those settings by itself, then goes back to its hits. It records one hit (plus an accented one) by default; <b>cached hits per sound</b> in the options menu (or settings) records 4, 8 or 16 for more variety, and re-records the sounds you've edited. A reload part-way through an edit still caches that sound.</li>
 </ul>
-<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns dark at 80%.</p>
+<p>The <b>cpu</b> readout at the top shows how much of the audio thread's time the sound takes; it turns red at 80%.</p>
 
   <h2>grid: patterns and sounds</h2>
   <p>Eight patterns (the <b>1</b> to <b>8</b> buttons, or keys 1 to 8), each a lane for each of the sixteen sounds, sixteen steps a bar and up to four bars.</p>
 <ul><li>Press a step and drag across others to paint: starting on an empty step puts notes on, on a full one takes them off. With cmd (ctrl) held it puts accents on or takes them off.</li>
+<li>A lane is a trace with a pad for each step: an empty ring is off, a gold ring is a note and a solid gold pad an accent; the square pads are each beat's first step. The LED over the lanes and the outline show the step playing.</li>
 <li>The bar buttons under the grid show each bar; <b>−</b> takes the last bar off and <b>+</b> adds a copy of the one shown. <b>◀</b> and <b>▶</b> move the whole pattern a step earlier or later.</li>
 <li><b>generator</b> opens the generator over the grid and plays its pattern instead (it covers the steps; <b>insert into pattern</b> writes what it plays into the pattern picked); your first edit makes it a pattern of your own.</li>
 <li>Right-click a pattern's number to record into it: from the next bar what you hear is written into it until you press it again.</li>
@@ -79,12 +86,12 @@
 <li><b>1</b> to <b>8</b> pick the grid's pattern; <b>cmd</b> (or <b>ctrl</b>) + <b>c</b> copies the pattern, <b>cmd</b> + <b>v</b> pastes it over the one picked.</li>
 <li><b>o</b> presets, <b>/</b> search presets, <b>?</b> help. <b>esc</b> closes whatever is open.</li>
 <li>Click a knob or fader, then the arrow keys step it. Scroll on one with the mouse wheel or trackpad to turn it.</li>
-<li>Right-click a knob or fader for its step sequencer and reset. Double-click one to reset it.</li></ul>
+<li>Right-click a knob or fader to reset it (in the narrow layout, for its step sequencer too). Double-click one to reset it.</li></ul>
 
   <h2>more</h2>
   <ul><li>On a laptop the app is a window of fixed 16:10 shape: drag the small triangle in its bottom right corner to make it smaller or larger, and double click the triangle to fill the browser window again.</li>
 <li>The options menu (click the logo) holds randomise on next bar, assign knobs, the bass drum at the top of the grid, reset sound, and:</li>
-<li><b>background colour</b>: any colour for the panel, kept in this browser; the ink and the logo follow it (<b>background back to default</b> undoes it). <b>spot colour</b>: one colour for what is on or lit (pressed buttons, the page tab, play, the model keys; the grid's notes stay in the ink); red by default; <b>spot back to default</b> undoes a change.</li>
+<li><b>board colour</b>: any colour for the circuit board, kept in this browser; the lettering, the lines and the logo follow it (<b>board back to green</b> undoes it). <b>pad colour</b>: one colour for what is on or lit (the grid's notes, pressed keys, the page tab, play, the knobs); gold by default; <b>pads back to gold</b> undoes a change.</li>
 <li><b>settings</b>: copy the knob assignments or your presets, export or clear presets.</li><li><b>tempo</b>: the slider at the top of the options menu (double-click it for 118).</li>
 <li><b>user settings</b>: <b>midi</b>, which CC moves each knob; <b>seq</b>, whether step sequencers follow the groove.</li>
 <li>Install it as an app from your browser's menu; it works offline.</li>
