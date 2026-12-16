@@ -3,6 +3,11 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.41.0
+
+- "random sounds" no longer covers the page with a progress box: a slim bar runs along the bottom of the window, with
+  a small "making new sounds · n of m ready" at its right end, and nothing to close. Same in the VST3.
+
 ## 0.40.0
 
 - The VST3 plugin (`vst/`) rebuilt from the web app as it is now: the same page (the Board look, circuit sounds only,

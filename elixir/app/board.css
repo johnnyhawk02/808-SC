@@ -419,13 +419,6 @@ body { background: #06140f; }
 /* random sounds: the wait while the sixteen sounds' new hits are made. A small board over the screen in shade; its
    progress is a row of thirty LEDs lit from the left (tr808.js t8RandomAll writes --m, how many), then how far it
    is beside the key that hides it */
-#m.m .m-rndwait { background: var(--shade); }
-#m.m .m-rndwait-box { --p: 12px; width: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 16px; padding: 16px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 16px 50px rgba(0, 0, 0, .5); }
-#m.m .m-rndwait-box b { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--spot); }
-#m.m .m-rndwait-bar { --n: 30; --leds: 0 calc(var(--p) - 2px), transparent calc(var(--p) - 2px) var(--p); grid-column: 1 / -1; width: calc(var(--n) * var(--p) - 2px); height: calc(var(--p) - 4px); border: 0; border-radius: 0; background: repeating-linear-gradient(to right, var(--trace-2) var(--leds)); }
-#m.m .m-rndwait-bar i { --m: 0; width: max(0px, calc(var(--m) * var(--p) - 2px)) !important; background: repeating-linear-gradient(to right, var(--spot-hot) var(--leds)); transition: none; }
-#m.m .m-rndwait-txt { font-size: var(--fs-s); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-#m.m .m-rndwait-stop { min-width: 72px; }
 
 /* ---- the small menus (options under the logo, a right click on a dial or a pattern key) ---- */
 #m.m .m-menu { gap: 2px; min-width: 200px; padding: 6px; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
@@ -471,10 +464,6 @@ body { background: #06140f; }
 .fit #m.m .m-pgroup { font-size: 11px !important; }
 .fit #m.m .m-rndbtn, .fit #m.m .m-undobtn { min-height: 34px; height: 34px; font-size: 11.5px !important; }
 .fit #m.m .m-menu .m-btn { min-height: 40px; font-size: 12.5px !important; }
-.fit #m.m .m-rndwait-box { --p: 16px; gap: 18px 20px; padding: 22px; }
-.fit #m.m .m-rndwait-box b { font-size: 15px; }
-.fit #m.m .m-rndwait-txt { font-size: 13px; }
-.fit #m.m .m-rndwait-stop { min-width: 96px; min-height: 46px; font-size: 13px !important; }
 /* held upright: the note to turn it sideways, on the board */
 .fit .m-turn { background: #06140f; }
 .fit .m-turn > div { border: 3px solid #e8eee6; border-radius: 16px; background: var(--board, #0e3b2e); color: #e8eee6; font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; }
@@ -506,3 +495,8 @@ body { background: #06140f; }
   #m.m .m-808-pset { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
   #m.m .m-rand-card .m-rand .m-btn { font-size: var(--fs-xs) !important; letter-spacing: .02em; }
 }
+
+/* random sounds' progress: a slim strip along the bottom of the window */
+#m.m .m-rndwait-bar { background: var(--trace-2); }
+#m.m .m-rndwait-bar i { background: var(--spot-hot); }
+#m.m .m-rndwait-txt { color: var(--muted); font-size: 10px; }

@@ -281,8 +281,9 @@ function t8Undoable(ids, fn) {
 }
 // the RND pop-up's sounds row: every sound at once
 // (random stops the beat, then makes new hits for the sounds the pattern playing uses first, all at once, with a
-// progress bar over the page; as soon as those are made the beat starts again (if it was playing) and the other sounds
-// get theirs in the background, two at a time so the audio doesn't break up. UNDO stops it all; the bar's hide just closes the bar)
+// slim progress bar along the bottom of the window (nothing covers the page); as soon as those are made the beat starts
+// again (if it was playing) and the other sounds get theirs in the background, two at a time so the audio doesn't break
+// up. UNDO stops it all)
 let t8RandRun = 0, t8RandBox = null;
 const t8Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function t8RandStop() {
@@ -292,11 +293,9 @@ function t8RandStop() {
 function t8RandShow() {
   const box = document.createElement('div');
   box.className = 'm-rndwait';
-  box.innerHTML = '<div class="m-rndwait-box" role="dialog" aria-label="making new sounds"><b>making new sounds</b>'
-    + '<div class="m-rndwait-bar"><i></i></div><span class="m-rndwait-txt">…</span>'
-    + '<button class="m-toggle m-rndwait-stop" type="button" title="Close this: the sounds carry on being made, and the beat still starts again when they\'re ready">hide</button></div>';
+  box.setAttribute('role', 'progressbar'); box.setAttribute('aria-label', 'making new sounds');
+  box.innerHTML = '<div class="m-rndwait-bar"><i></i></div><span class="m-rndwait-txt">making new sounds…</span>';
   ($('m') || document.body).append(box);
-  box.querySelector('.m-rndwait-stop').addEventListener('click', () => { box.remove(); if (t8RandBox === box) t8RandBox = null; });
   return box;
 }
 // (the sounds with a step on in the pattern playing; none, or the generator playing: every sound)
@@ -332,8 +331,8 @@ async function t8RandomAll() {
   await Promise.all(first.map((id) => t8Random(id)));
   const ok = await t8RandWait(run, first, (f, ready, of) => {
     const pc = Math.round(100 * f);
-    bar.style.width = `${pc}%`; bar.style.setProperty('--m', Math.floor(pc * 30 / 100 + 1e-6)); // (and as LEDs lit out of thirty: app/board.css)
-    txt.textContent = ready < of ? `${pc}% · ${ready} of ${of} sounds in this pattern ready` : 'done';
+    bar.style.width = `${pc}%`; t8RandBox?.setAttribute('aria-valuenow', pc);
+    txt.textContent = ready < of ? `making new sounds · ${ready} of ${of} ready` : 'done';
   });
   if (!ok) return;
   await t8Sleep(150);
