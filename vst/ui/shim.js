@@ -104,9 +104,35 @@
     } catch (e) { console.warn('host sync', e); }
   };
   window.__t8host = onHost;
+  // ---- the 808's new cached hits: made by the plugin, in C++, on a few low-priority threads, not in the page's
+  // Web Workers (the page's cache worker, a blob: script, is this stand-in: same messages in and out) ----
+  const cacheJobs = new Map();
+  let cacheJobN = 0;
+  class T8CacheWorker {
+    constructor() { this.job = ++cacheJobN; this.onmessage = null; this.onerror = null; cacheJobs.set(this.job, this); }
+    postMessage(m) { emit('t8cache', JSON.stringify({ op: 'start', job: this.job, id: m.id, values: m.values, variants: m.variants })); }
+    terminate() { if (cacheJobs.delete(this.job)) emit('t8cache', JSON.stringify({ op: 'stop', job: this.job })); }
+    addEventListener() {} removeEventListener() {}
+  }
+  if (init.nativeCache) {
+    const PageWorker = window.Worker;
+    window.Worker = function (url, opts) { return String(url).startsWith('blob:') ? new T8CacheWorker() : new PageWorker(url, opts); };
+  }
+  const onCache = (ev) => {
+    const w = cacheJobs.get(ev.job);
+    if (!w) return;
+    if (ev.t === 'done' || ev.t === 'error') cacheJobs.delete(ev.job);
+    const data = { t: ev.t, id: ev.id };
+    if (ev.t === 'progress') { data.done = ev.done; data.total = ev.total; }
+    if (ev.t === 'error') data.message = ev.message;
+    if (ev.t === 'done') { data.info = ev.info; data.pcm = untag(ev.pcm); }
+    try { if (w.onmessage) w.onmessage({ data }); } catch (e) { console.warn('808 cache', e); }
+  };
+
   const onEv = (text) => {
     let evs; try { evs = JSON.parse(text); } catch (e) { return; }
     for (const ev of evs) {
+      if (ev.type === 'cacheJob') { onCache(ev); continue; }
       if (ev.type === 'host') { onHost(ev); continue; }
       if (ev.type === 'patSel') { try { g8Key(ev.n); } catch (e) {} continue; }
       if (ev.type === 'recData') { ev.L = untag(ev.L); ev.R = untag(ev.R); }

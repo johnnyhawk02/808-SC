@@ -3,6 +3,7 @@
 #include <chrono>
 #include "PluginEditor.h"
 #include "Assets.h"
+#include "dsp/CacheBuild.h"
 
 namespace t8 {
 
@@ -62,6 +63,8 @@ Processor::Processor()
 }
 Processor::~Processor() {
     stopTimer();
+    stopCacheJobs();
+    cachePool.reset(); // (waits for the jobs, which stop at their next step)
     flushGlobal();
     while (Json* j = toAudio.pop()) delete j;
     while (Json* j = toMessage.pop()) delete j;
@@ -226,7 +229,64 @@ void Processor::pageIdb(const juce::String& text) {
     else if (kind == "clear") s = Json::object();
 }
 void Processor::pageSession(const juce::String& text) { const juce::ScopedLock sl(lock); session = text.toStdString(); }
-void Processor::pageReady(bool r) { ready = r; }
+void Processor::pageReady(bool r) {
+    ready = r;
+    if (!r) stopCacheJobs(); // (the page that asked for them is gone)
+}
+
+// ---- cached hits made in C++ (the page's cache "worker", vst/ui/shim.js) ----
+void Processor::pageCache(const juce::String& text) {
+    const Json m = Json::parse(text.toStdString());
+    const int job = (int) m["job"].num();
+    if (m["op"].str() == "stop") {
+        auto it = cacheJobs.find(job);
+        if (it != cacheJobs.end()) { it->second->store(true); cacheJobs.erase(it); }
+        return;
+    }
+    if (m["op"].str() != "start") return;
+    if (!cachePool) {
+        // (a few threads, at low priority: Live's audio keeps the fast cores; on Apple silicon these run on the
+        // efficiency cores first)
+        const int cpus = juce::SystemStats::getNumCpus();
+        const int n = juce::jlimit(1, 4, cpus / 2 - 1);
+        cachePool = std::make_unique<juce::ThreadPool>(juce::ThreadPoolOptions {}
+            .withThreadName("808 SC hits").withNumberOfThreads(n).withThreadPriority(juce::Thread::Priority::low));
+    }
+    auto stop = std::make_shared<std::atomic<bool>>(false);
+    cacheJobs[job] = stop;
+    const std::string id = m["id"].str();
+    const Json values = m["values"];
+    const int variants = (int) m["variants"].num(1);
+    cachePool->addJob([this, job, id, values, variants, stop] {
+        auto ev = [job, &id](const char* t) { Json e = Json::object(); e.set("type", "cacheJob"); e.set("job", (double) job); e.set("t", t); e.set("id", id); return e; };
+        if (stop->load()) return juce::ThreadPoolJob::jobHasFinished;
+        auto last = std::chrono::steady_clock::now() - std::chrono::seconds(1);
+        BuiltCache out;
+        const bool ok = buildCache(id, values, variants, [&](int done, int total) {
+            if (stop->load()) return false;
+            if (done < 0) return true;
+            const auto now = std::chrono::steady_clock::now();
+            if (now - last > std::chrono::milliseconds(150) || done == total) {
+                last = now;
+                Json e = ev("progress"); e.set("done", (double) done); e.set("total", (double) total); cacheEvent(std::move(e));
+            }
+            return true;
+        }, out);
+        if (stop->load()) return juce::ThreadPoolJob::jobHasFinished;
+        if (!ok) { Json e = ev("error"); e.set("message", "could not make the hits for " + id); cacheEvent(std::move(e)); return juce::ThreadPoolJob::jobHasFinished; }
+        Json e = ev("done");
+        e.set("info", std::move(out.info));
+        e.set("pcm", tagged(out.pcm.data(), out.pcm.size() * 2, "ArrayBuffer"));
+        cacheEvent(std::move(e));
+        return juce::ThreadPoolJob::jobHasFinished;
+    });
+}
+void Processor::cacheEvent(Json ev) { std::lock_guard<std::mutex> g(cacheOutLock); cacheOut.push_back(std::move(ev)); }
+void Processor::stopCacheJobs() {
+    for (auto& kv : cacheJobs) kv.second->store(true);
+    cacheJobs.clear();
+    std::lock_guard<std::mutex> g(cacheOutLock); cacheOut.clear();
+}
 
 static std::string escapeForScript(std::string s) {
     std::string out; out.reserve(s.size() + 64);
@@ -238,6 +298,7 @@ juce::String Processor::pageHtml() {
     if (!page) return "<!doctype html><meta charset=utf-8><body style='font:14px sans-serif;padding:2em'>808 SC: the app's files are missing (Resources/app).";
     Json init = Json::object();
     init.set("rate", outRate);
+    init.set("nativeCache", true); // (the page's cache workers: made in C++ here)
     {
         const juce::ScopedLock sl(lock);
         // localStorage: the shared keys, then this instance's own over them
@@ -440,6 +501,13 @@ void Processor::timerCallback() {
             continue;
         }
         if (ready) batch.push(std::move(*ev));
+    }
+    {
+        std::vector<Json> evs; { std::lock_guard<std::mutex> g(cacheOutLock); evs.swap(cacheOut); }
+        for (auto& e : evs) {
+            if (e["t"].str() == "done" || e["t"].str() == "error") cacheJobs.erase((int) e["job"].num());
+            if (ready) batch.push(std::move(e));
+        }
     }
     if (batch.size() && ready && editor) editor->emit(juce::String::fromUTF8(batch.dump().c_str()));
     if (globalDirty && ++globalDirty > 30) flushGlobal(); // (about a second after the last change)

@@ -14,7 +14,7 @@ struct BuiltCache {
     std::vector<int16_t> pcm;
 };
 // values: the page's knobs for the voice ({ id: value }); variants: hits per accent level.
-// progress(done, total): false stops the build (the result is then false and out is left as it was).
+// progress(done, total), and now and then (-1, 0) just to ask: false stops the build (the result is then false and out is left as it was).
 bool buildCache(const std::string& id, const Json& values, int variants, const std::function<bool(int, int)>& progress, BuiltCache& out);
 
 } // namespace t8

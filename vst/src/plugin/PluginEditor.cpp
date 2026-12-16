@@ -52,6 +52,7 @@ Editor::Editor(Processor& p) : AudioProcessorEditor(p), proc(p) {
         .withEventListener("t8", [this](const juce::var& v) { proc.pageMessage(v.toString()); })
         .withEventListener("t8store", [this](const juce::var& v) { proc.pageStore(v); })
         .withEventListener("t8idb", [this](const juce::var& v) { proc.pageIdb(v.toString()); })
+        .withEventListener("t8cache", [this](const juce::var& v) { proc.pageCache(v.toString()); })
         .withEventListener("t8session", [this](const juce::var& v) { proc.pageSession(v.toString()); })
         .withEventListener("t8save", [this](const juce::var& v) { save(v); })
         .withEventListener("t8log", [](const juce::var& v) { if (std::getenv("T8_DEBUG")) std::fprintf(stderr, "page: %s\n", v.toString().toRawUTF8()); })

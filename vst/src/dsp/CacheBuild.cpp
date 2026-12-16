@@ -55,7 +55,10 @@ bool buildCache(const std::string& id, const Json& values, int VN, const std::fu
     uint32_t s = 0x808u + (uint32_t) id[0] * 977u + (uint32_t) id[1];
     auto rnd = [&s] { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s / 4294967296.0; };
     std::vector<float> buf;
+    struct Stopped {};
+    int polls = 0;
     auto render = [&](int n) { // (one voice, as the kit renders it solo: into buf, volts)
+        if (progress && ++polls % 64 == 0 && !progress(-1, 0)) throw Stopped {};
         buf.assign((size_t) n, 0.f);
         if (noiseOn) noise.render(n);
         metal.render(n);
@@ -87,6 +90,7 @@ bool buildCache(const std::string& id, const Json& values, int VN, const std::fu
     int done = 0;
     auto tick = [&] { return !progress || progress(++done, total); };
 
+    try {
     rest();
     std::vector<std::vector<float>> hits[4]; // normal, accent, dryNormal, dryAccent
     for (int key = 0; key < 2; key++) for (int k = 0; k < VN; k++) {
@@ -137,6 +141,7 @@ bool buildCache(const std::string& id, const Json& values, int VN, const std::fu
     r.info = std::move(info);
     out = std::move(r);
     return true;
+    } catch (Stopped&) { return false; }
 }
 
 } // namespace t8
