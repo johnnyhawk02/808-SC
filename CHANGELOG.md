@@ -3,6 +3,16 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.46.0
+
+- VST3: a sound's new hits (after a knob or part change, random, factory) are made by the plugin's own C++ instead of
+  the page's JavaScript, on a few low-priority threads (at most 4, half the cores less one) rather than one worker per
+  sound on every core. The C++ makes them 2 to 3 times faster and leaves Live's audio its cores, so random sounds
+  finishes sooner and the beat breaks up less while it does. The hits match the JavaScript's to 110 to 210 dB.
+- VST3: the circuit solver solves its small Newton system in one pass, and the sound code may use fused multiply-adds:
+  about 5% fewer instructions with every sound playing live. The circuits still match the web app's to 110 to 260 dB
+  (the cymbal and hats drift, as before).
+
 ## 0.45.0
 
 - CPU hog: a button by the cpu readout. While it's lit, every sound plays live on the circuit, every hit simulated
