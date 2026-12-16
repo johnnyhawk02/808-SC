@@ -3,6 +3,13 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.48.0
+
+- VST3: resizing the plugin's window scales the whole panel to fill it, at any size (it used to stay at the size the
+  page first picked, or the one last dragged with the panel's own corner triangle, in the middle of a dark window). In
+  the plugin the triangle is gone (the host's window corner does it), and so are the panel's margin, rounded corners and
+  shadow. The window goes no smaller than 1000 x 625 (below that the page switched to its phone layout).
+
 ## 0.47.0
 
 - VST3: one 808 SC uses several cores. When three or more sounds are playing their live circuits, the voices render

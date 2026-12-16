@@ -72,17 +72,22 @@ $('m-opts').addEventListener('click', (e) => {
 const M_WIN_W = 1280, M_WIN_MIN = 640;
 let mWinW = 0; // (the width chosen with the triangle; 0: as big as fits)
 try { mWinW = Number(localStorage.getItem('808sc-win')) || 0; } catch (e) {}
-const mWinFit = () => Math.max(320, Math.min(innerWidth - 16, (innerHeight - 16) * 1.6));
+// (in the VST3 the plugin's own window is the panel: it fills it, at any size, with no margin and no triangle;
+// the host's window corner resizes it)
+const M_WIN_PLUG = !!window.__t8;
+if (M_WIN_PLUG) document.documentElement.classList.add('plug');
+const mWinFit = () => M_WIN_PLUG ? Math.min(innerWidth, innerHeight * 1.6)
+  : Math.max(320, Math.min(innerWidth - 16, (innerHeight - 16) * 1.6));
 function mWinZoom() { return parseFloat($('m').style.getPropertyValue('--z')) || 1; }
 function mWinSize() {
-  const on = mWide.matches && !document.documentElement.classList.contains('fit');
+  const on = (M_WIN_PLUG || mWide.matches) && !document.documentElement.classList.contains('fit');
   document.documentElement.classList.toggle('win', on);
   if (!on) { $('m').style.removeProperty('--z'); return; }
-  const fit = mWinFit(), w = Math.max(Math.min(M_WIN_MIN, fit), Math.min(mWinW || fit, fit));
+  const fit = mWinFit(), w = M_WIN_PLUG ? fit : Math.max(Math.min(M_WIN_MIN, fit), Math.min(mWinW || fit, fit));
   $('m').style.setProperty('--z', (w / M_WIN_W).toFixed(4));
 }
 {
-  const grip = document.createElement('i'); grip.id = 'm-grip'; grip.title = 'drag to resize · double click to fill the window';
+  const grip = document.createElement('i'); grip.id = 'm-grip'; if (M_WIN_PLUG) grip.hidden = true; grip.title = 'drag to resize · double click to fill the window';
   $('m').append(grip);
   let on = false;
   grip.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); on = true; });
@@ -96,5 +101,6 @@ function mWinSize() {
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
   grip.addEventListener('dblclick', () => { mWinW = 0; mWinSize(); try { localStorage.removeItem('808sc-win'); } catch (e) {} });
   addEventListener('resize', mWinSize); mWide.addEventListener('change', mWinSize);
+  if (M_WIN_PLUG) new ResizeObserver(() => mWinSize()).observe(document.documentElement); // (as the host's window resizes)
   mWinSize();
 }

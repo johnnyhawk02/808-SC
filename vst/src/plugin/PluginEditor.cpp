@@ -61,8 +61,9 @@ Editor::Editor(Processor& p) : AudioProcessorEditor(p), proc(p) {
     addAndMakeVisible(*web);
     proc.attachEditor(this);
     setResizable(true, true);
-    // (the app's desktop window is 16:10, laid out at 1280 x 800 and scaled)
-    setResizeLimits(640, 400, 3840, 2400);
+    // (the app's desktop window is 16:10, laid out at 1280 x 800 and scaled to fill the plugin's window,
+    // app/desktop-menu.js; under 1000 wide the page would switch to its phone layout, so no smaller than that)
+    setResizeLimits(1000, 625, 3840, 2400);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio(1.6);
     setSize(1280, 800);
     web->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
