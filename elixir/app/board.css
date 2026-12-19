@@ -522,3 +522,34 @@ body { background: #06140f; }
 #m.m .m-allmodels { display: flex; align-items: center; gap: 8px; }
 #m.m .m-hog { padding: 3px 6px; border: 1px solid var(--muted); border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; line-height: 1.1; white-space: nowrap; cursor: pointer; }
 #m.m .m-hog.m-hog-on { border-color: var(--red); background: var(--red); color: #fff; font-weight: 700; }
+
+/* ---- the whole pattern pop-up (WHOLE by the bars, tr808-grid.js g8All): every bar side by side, a lane a row; a
+   step is a small pad (ring empty, gold ring on, solid gold accent), square on each beat's first step ---- */
+#m.m .m-allpop-box { width: min(1240px, 97%); height: min(700px, 100%); grid-template-rows: auto minmax(0, 1fr); }
+#m.m .m-allpop .m-prepop-head { gap: 16px; }
+#m.m .m-allpop-key { flex: 1; text-align: right; font-size: var(--fs-s); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#m.m .m-allgrid { display: grid; grid-template-rows: 26px repeat(16, minmax(0, 1fr)); gap: 0; min-height: 0; position: relative; }
+#m.m .m-allbar { margin: 0 2px 4px; padding: 0; min-height: 0; border: 1px solid var(--trace); border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: var(--fs-s); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+#m.m .m-allbar:hover { border-color: var(--ink); color: var(--ink); }
+#m.m .m-allbar[aria-pressed="true"] { border-color: var(--spot); color: var(--spot); }
+#m.m .m-allbar.now { outline: 1px solid var(--ink); outline-offset: 1px; }
+#m.m .m-allbar[hidden], #m.m .m-allcell[hidden] { display: none; }
+#m.m .m-alllab { text-transform: uppercase; padding: 0; margin: 0; min-height: 0; border: 0; background: none; font: inherit; font-size: var(--fs-s); font-weight: 600; letter-spacing: .04em; color: var(--muted); text-align: left; cursor: pointer; }
+#m.m .m-alllab.used { color: var(--ink); }
+#m.m .m-alllab.picked { color: var(--spot); }
+#m.m .m-allcell { --ring: var(--trace); --gold: var(--spot); touch-action: none; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0;
+  background: linear-gradient(var(--trace-2), var(--trace-2)) center / 100% 1px no-repeat; cursor: pointer; }
+#m.m .m-allcell.picked { --ring: var(--ring-hi); background-image: linear-gradient(var(--trace-hi), var(--trace-hi)); }
+#m.m .m-allcell::before { content: ""; box-sizing: border-box; width: min(11px, 80%); aspect-ratio: 1; border: 1.5px solid var(--ring); border-radius: 50%; background: var(--pit); }
+#m.m .m-allcell.beat::before { border-radius: 2px; }
+#m.m .m-allcell.on::before { width: min(13px, 90%); border: 3.5px solid var(--gold); }
+#m.m .m-allcell.on.acc::before { border: 0; background: var(--gold); }
+#m.m .m-allcell:hover:not(.on)::before { border-color: var(--ink); }
+#m.m .m-allcell:focus-visible { outline: 1px solid var(--ink); outline-offset: -2px; }
+#m.m .m-allhead { grid-row: 2 / -1; border: 1px solid var(--ink); pointer-events: none; z-index: 1; }
+#m.m .m-allhead[hidden] { display: none; }
+#m.m .m-g8-foot #m-g8-all { margin-right: 6px; }
+#m.m .m-g8-foot #m-g8-all[aria-pressed="true"] { border-color: var(--spot) !important; color: var(--spot) !important; }
+.fit #m.m .m-allpop-box { width: 100%; height: 100%; padding: 10px 12px; }
+.fit #m.m .m-allpop-key { display: none; }
+.fit #m.m .m-allgrid { grid-template-rows: 30px repeat(16, minmax(0, 1fr)); }

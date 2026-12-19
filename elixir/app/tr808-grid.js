@@ -153,11 +153,13 @@ const g8Col = (s) => String(3 + s + (s >> 2)), G8_COL_R = '23';
 // Painting: press on a step and drag across others (any lanes). The first step decides what the drag does: a tap on an
 // empty step puts notes on, on a full one takes them off; with cmd (ctrl) it puts accents on, or takes them off (the
 // notes staying)
+// (a step's place in the pattern: the grid's cells are steps of the bar shown, the whole pattern's carry their own, data-k)
+const g8Step = (c) => (c.dataset.k !== undefined ? Number(c.dataset.k) : g8.page * 16 + Number(c.dataset.s));
 let g8Paint = null; // { mode: 'on' | 'off' | 'acc' | 'unacc', done: Set }
 function g8PaintCell(c) {
   if (!g8Paint || g8Paint.done.has(c)) return;
   g8Paint.done.add(c);
-  const id = c.dataset.id, k = g8.page * 16 + Number(c.dataset.s), L = g8.lanes[id], m = g8Paint.mode;
+  const id = c.dataset.id, k = g8Step(c), L = g8.lanes[id], m = g8Paint.mode;
   if (m === 'on') { if (!L.on[k]) { L.on[k] = 1; L.acc[k] = 0; } }
   else if (m === 'off') { L.on[k] = 0; L.acc[k] = 0; }
   else if (m === 'acc') { L.on[k] = 1; L.acc[k] = 1; }
@@ -166,7 +168,7 @@ function g8PaintCell(c) {
 }
 function g8PaintStart(c, e) {
   g8Take();
-  const id = c.dataset.id, k = g8.page * 16 + Number(c.dataset.s), L = g8.lanes[id];
+  const id = c.dataset.id, k = g8Step(c), L = g8.lanes[id];
   const mode = e.metaKey || e.ctrlKey ? (L.on[k] && L.acc[k] ? 'unacc' : 'acc') : L.on[k] ? 'off' : 'on';
   g8Paint = { mode, done: new Set() };
   g8PaintCell(c);
@@ -176,7 +178,7 @@ function g8PaintEnd() { g8Paint = null; }
 addEventListener('pointermove', (e) => {
   if (!g8Paint) return;
   if (e.pointerType === 'mouse' && !(e.buttons & 1)) { g8PaintEnd(); return; } // (released where we didn't hear it)
-  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.m-g8-cell');
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.m-g8-cell, .m-allcell');
   if (c) g8PaintCell(c);
 });
 addEventListener('pointerup', g8PaintEnd); addEventListener('pointercancel', g8PaintEnd); addEventListener('blur', g8PaintEnd);
@@ -319,6 +321,7 @@ function g8Draw() {
   $('m-g8-more').disabled = !lanes || n >= 4;
   g8PreName();
   g8Over(!lanes);
+  g8AllDraw();
   $('m-g8-what').textContent = (lanes ? `pattern ${g8.cur + 1}` : 'generator') + (g8.rec < 0 ? '' : g8.recPos < 0 ? ` · ${g8.rec + 1} records next bar` : ` · recording ${g8.rec + 1}, bar ${Math.floor(g8.recPos / 16) + 1}`);
 }
 // the playhead, and redraws when the generator changes the pattern
@@ -410,3 +413,79 @@ g8PreName();
   $('m-hog').addEventListener('click', () => { g8Hog = !g8Hog; g8HogSave(); apply(false); });
   apply(true);
 }
+
+// ---- the whole pattern (the WHOLE button by the bars, key W): a pop-up over the page with every bar of the pattern
+// playing at once, side by side, each lane all the way along. Tap or drag to paint as on the grid (cmd: accents); a bar's
+// number shows that bar on the grid and shuts the pop-up. The playhead runs along it. Close, Esc or a click outside
+// shuts it ----
+const g8All = { cells: {}, labs: {}, bars: [], head: document.createElement('i'), n: 0 };
+// (columns: the name, then each bar as a gap and its sixteen steps; step k sits in column g8AllCol(k))
+const g8AllCol = (k) => String(2 + (k >> 4) * 17 + 1 + (k & 15));
+{
+  const box = $('m-allgrid');
+  for (let b = 0; b < 4; b++) {
+    const t = document.createElement('button');
+    t.type = 'button'; t.className = 'm-allbar'; t.textContent = `bar ${b + 1}`; t.title = `show bar ${b + 1} on the grid`;
+    t.style.gridRow = '1'; t.style.gridColumn = `${g8AllCol(b * 16)} / span 16`;
+    t.addEventListener('click', () => { g8.page = b; g8AllShut(); g8Send(); g8Draw(); });
+    box.append(t); g8All.bars.push(t);
+  }
+  for (const id of G8_IDS) {
+    const lab = document.createElement('button');
+    lab.type = 'button'; lab.className = 'm-alllab'; lab.textContent = id; lab.title = `${T8_NAME[id]}: its controls`;
+    lab.style.gridColumn = '1'; lab.addEventListener('click', () => g8Select(id));
+    box.append(lab); g8All.labs[id] = lab;
+    g8All.cells[id] = [];
+    for (let k = 0; k < G8_STEPS; k++) {
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'm-allcell' + (k % 4 === 0 ? ' beat' : '');
+      c.dataset.id = id; c.dataset.k = k; c.style.gridColumn = g8AllCol(k);
+      c.addEventListener('click', (e) => { if (e.detail === 0) { g8PaintStart(c, e); g8PaintEnd(); } });
+      c.addEventListener('pointerdown', (e) => { if (e.button === 0) { e.preventDefault(); g8PaintStart(c, e); } });
+      box.append(c); g8All.cells[id].push(c);
+    }
+  }
+  g8All.head.className = 'm-allhead'; g8All.head.setAttribute('aria-hidden', 'true'); g8All.head.hidden = true;
+  box.append(g8All.head);
+}
+function g8AllOpen() { return !$('m-allpop').hidden; } // (a function: g8Draw calls it before this part has run)
+function g8AllDraw() {
+  if (!g8AllOpen()) return;
+  const L = g8Shown(), n = g8Len(), box = $('m-allgrid');
+  // (only the pattern's bars: a column per step, a gap before each bar)
+  if (g8All.n !== n) {
+    g8All.n = n;
+    box.style.gridTemplateColumns = `28px repeat(${n}, 10px repeat(16, minmax(0, 1fr)))`;
+    g8All.bars.forEach((t, b) => { t.hidden = b >= n; });
+    for (const id of G8_IDS) g8All.cells[id].forEach((c, k) => { c.hidden = k >= n * 16; });
+  }
+  G8_IDS.forEach((id, i) => {
+    const row = String((g8.bdTop ? i + 1 : G8_IDS.length - i) + 1);
+    const lab = g8All.labs[id]; lab.style.gridRow = row;
+    lab.classList.toggle('used', L[id].on.some((v, k) => v && k < n * 16)); lab.classList.toggle('picked', id === g8.sel); // (not .sel: style.css has a global .sel)
+    g8All.cells[id].forEach((c, k) => {
+      if (k >= n * 16) return;
+      const on = !!L[id].on[k], acc = on && !!L[id].acc[k];
+      c.style.gridRow = row;
+      c.classList.toggle('on', on); c.classList.toggle('acc', acc); c.classList.toggle('picked', id === g8.sel);
+      c.setAttribute('aria-label', `${T8_NAME[id]} bar ${(k >> 4) + 1} step ${(k & 15) + 1}${on ? acc ? ', accent' : ', on' : ''}`);
+    });
+  });
+  g8All.bars.forEach((t, b) => { t.classList.toggle('now', b === g8PlayPage); t.setAttribute('aria-pressed', b === g8.page); });
+  const here = g8Now >= 0 && g8PlayPage >= 0;
+  g8All.head.hidden = !here;
+  if (here) g8All.head.style.gridColumn = g8AllCol(g8PlayPage * 16 + g8Now);
+  $('m-allpop-title').textContent = `${g8.mode === 'lanes' ? `pattern ${g8.cur + 1}` : 'generator'} · ${n} bar${n > 1 ? 's' : ''}`;
+}
+function g8AllShut() { $('m-allpop').hidden = true; $('m-g8-all').setAttribute('aria-pressed', false); }
+$('m-g8-all').addEventListener('click', () => {
+  if (g8AllOpen()) { g8AllShut(); return; }
+  if (!$('m-prepop').hidden) g8PreShut();
+  if ($('m').dataset.page !== 'grid' && !document.documentElement.classList.contains('fit')) mTab('grid');
+  $('m-allpop').hidden = false; $('m-g8-all').setAttribute('aria-pressed', true); g8All.n = 0; g8AllDraw();
+});
+$('m-allpop-close').addEventListener('click', g8AllShut);
+$('m-allpop').addEventListener('pointerdown', (e) => { if (e.target === $('m-allpop')) g8AllShut(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && g8AllOpen()) { e.stopImmediatePropagation(); g8AllShut(); } }, true);
+// (it covers the grid page: another page shuts it)
+new MutationObserver(() => { if ($('m').dataset.page !== 'grid') g8AllShut(); }).observe($('m'), { attributes: true, attributeFilter: ['data-page'] });

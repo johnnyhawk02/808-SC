@@ -1,7 +1,7 @@
 // ---- the keyboard (laptop): one key for each thing played often. It listens before anything else on the page, so the
 // hidden desktop panels' own keys (space and 1..7 sound a drum, r randomises) never fire; typing in a box, and keys
 // with cmd, ctrl or alt, are left alone ----
-// (1..8 the grid's eight patterns; enter records, l records a loop even where rec is set to free; the
+// (1..8 the grid's eight patterns; w the whole pattern; enter records, l records a loop even where rec is set to free; the
 // bottom letter row is the mutes: z..n the drums)
 // (Elixir 808: 1..8 pick the grid's patterns, so the randomisers have no keys)
 const KEYS = { ' ': 'm-play', Enter: 'm-rec', l: 'm-loop', u: 'm-undo' };
@@ -15,7 +15,8 @@ addEventListener('keydown', (e) => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, pop = mOpenPop();
   if (k === 'Escape' && $('m-menu')) { mMenuClose(); return; }
   if (k === 'Escape') {
-    if (pop) { const b = pop.querySelector('[id$="-close"]'); if (b) b.click(); else pop.hidden = true; }
+    if (!$('m-allpop').hidden) $('m-allpop-close').click();
+    else if (pop) { const b = pop.querySelector('[id$="-close"]'); if (b) b.click(); else pop.hidden = true; }
     else if (!$('m-seq').hidden) $('m-seq-close').click();
     return;
   }
@@ -25,6 +26,7 @@ addEventListener('keydown', (e) => {
   else if (KEYS[k]) { e.preventDefault(); const b = $(KEYS[k]); if (!b.disabled) b.click(); }
   else if (k === 'm') { e.preventDefault(); $('m-nextbar').click(); }
   else if (MUTE_KEYS.includes(k)) { e.preventDefault(); mMuteToggle(MUTE_KEYS.indexOf(k)); }
+  else if (k === 'w') { e.preventDefault(); $('m-g8-all').click(); }
   else if (k === 'o') { e.preventDefault(); mTab('presets'); }
   else if (k === '/') { e.preventDefault(); mTab('presets'); $('m-psearch').focus(); }
   else if (k === '?') { e.preventDefault(); $('m-help-open').click(); }

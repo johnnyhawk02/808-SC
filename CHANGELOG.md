@@ -3,6 +3,13 @@
 808-SC starts from 808 Circuit's history (johnnyhawk02/808-circuit, up to "Plugin: re-sign the macOS bundles so
 Ableton loads them").
 
+## 0.49.0
+
+- The whole pattern on one screen: WHOLE, by the bar buttons under the grid (key W), opens every bar of the pattern
+  side by side, all sixteen sounds, over the page. Tap or drag to paint steps there just as on the grid (cmd/ctrl:
+  accents), the playhead runs along it as the beat plays, and a bar's button shows that bar on the grid and shuts it.
+  Close, Esc or a click outside shuts it too. In the VST3 as well.
+
 ## 0.48.1
 
 - VST3: fixes Live freezing and then quitting (abort) with 808 SC playing live circuits on several cores (0.47.0 and
